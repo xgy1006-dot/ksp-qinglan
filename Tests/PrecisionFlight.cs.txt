@@ -1,0 +1,56 @@
+﻿using System;using System.Collections;using UnityEngine;using System.Linq;using QingLan.Transfers;using System.IO;using System.Globalization;
+namespace QingLan{public class OrbitalTrial:MonoBehaviour{
+Vessel v;FlightPanel panel;FlightSnapshot exe {get{return panel==null?null:panel.Snapshot;}}NodeSet set;Plan p;
+double last;StreamWriter log;string root;
+
+IEnumerator Start(){
+ root=KSPUtil.ApplicationRootPath;
+ if(!root.Contains("QingLanKSP_test_3190")||!HighLogic.SaveFolder.StartsWith("Precision"))yield break;
+ v=FlightGlobals.ActiveVessel;
+ if(!v.vesselName.Contains("北斗1号"))yield break;
+ if(v.patchedConicSolver.maneuverNodes.Count==2 && Math.Abs(v.patchedConicSolver.maneuverNodes[0].UT-19827234.634)<.001){
+   v.patchedConicSolver.maneuverNodes[1].RemoveSelf();v.patchedConicSolver.maneuverNodes[0].RemoveSelf();v.patchedConicSolver.UpdateFlightPlan();
+ }
+ if(v.patchedConicSolver.maneuverNodes.Count!=0)yield break;
+ // The test copy is at an earlier UT than the donor save. Normalize imported action timestamps.
+ var groups=new ConfigNode("ACTIONGROUPS");
+ v.ActionGroups.Save(groups);
+ foreach(string key in new[]{"SAS","Stage","Custom10"}){
+  string old=groups.GetValue(key);
+  if(old!=null) groups.SetValue(key,old.Split(',')[0]+", 0");
+ }
+ v.ActionGroups.Load(groups);
+ Debug.Log("[BF] adjusted copied SAS timestamp, remaining="+v.ActionGroups.CooldownTimeRemaining(KSPActionGroup.SAS));
+ v.ActionGroups.SetGroup(KSPActionGroup.SAS,false);
+ v.ActionGroups.SetGroup(KSPActionGroup.RCS,false);
+ yield return new WaitForSeconds(2);
+ foreach(var g in v.FindPartModulesImplementing<ModuleGimbal>())g.gimbalLock=false;
+ var motor=v.FindPartModulesImplementing<ModuleEngines>().First(e=>e.EngineIgnited);
+ var tr=motor.thrustTransforms[0];
+ Debug.Log("[BF] vessel="+v.vesselName+" parts="+v.parts.Count+" engine="+motor.part.name+" limiter_pct="+motor.thrustPercentage+" offset_m="+Vector3.Cross((Vector3)((Vector3d)tr.position-v.CoM),-tr.forward).magnitude+" axis_deg="+Vector3.Angle(-tr.forward,v.ReferenceTransform.up));
+ double charge,cap;v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("ElectricCharge").id,out charge,out cap);
+ double lead=19827234.634-Planetarium.GetUniversalTime();
+ if(lead<65){Debug.Log("[BF] too late "+lead);yield break;}
+ var s=new Search(v,null,140,lead,0,0);foreach(int step in s.Run()){}
+ p=s.Options.First(x=>x.Label=="按提前量");
+ Debug.Log("[BF] FLIGHT START goal=140 UT="+s.Epoch+" charge="+charge+" mass="+v.GetTotalMass()+" apo="+v.orbit.ApA+" pe="+v.orbit.PeA+" dv1="+p.First+" dv2="+p.Second+" eta="+p.Arrival);
+ set=new NodeSet();set.Create(s,p);
+ yield return new WaitForSeconds(1);
+ panel=FindObjectOfType<FlightPanel>();panel.ExecuteNodes(set);
+ log=new StreamWriter(Path.Combine(root,HighLogic.SaveFolder+".csv"));log.AutoFlush=true; Debug.Log("[BF] "+HighLogic.SaveFolder+" ut="+p.Depart+" inc="+v.orbit.inclination+" dt="+TimeWarp.fixedDeltaTime);
+ log.WriteLine("UT,phase,warp,mass_t,throttle_cmd,thrust_kN,angle_deg,dv_mps,pe_m,ap_m,alt_m,along,limiter");
+}
+void Update(){
+ if(exe==null)return;
+ double t=Planetarium.GetUniversalTime();
+ if(t-last>.20 || (exe.Firing) || !exe.Active){
+  var b=exe;var e=v.FindPartModulesImplementing<ModuleEngines>()[0];
+  log.WriteLine(string.Format(CultureInfo.InvariantCulture,"{0:F3},{1},{2},{3:F6},{4:F6},{5:F5},{6:F5},{7:F6},{8:F4},{9:F4},{10:F4},{11:F7},{12:F5}",t,exe.Stage,TimeWarp.CurrentRate,v.GetTotalMass(),b==null?0:b.Throttle,e.finalThrust,b==null?0:b.Angle*57.29578,b==null?0:b.Residual,v.orbit.PeA,v.orbit.ApA,v.altitude,b==null?0:b.Along,e.thrustPercentage));
+  last=t;
+ }
+ if(!exe.Active){
+  log.Close();Debug.Log("[BF] FLIGHT END "+exe.Status+" remaining_nodes="+v.patchedConicSolver.maneuverNodes.Count+" success="+(exe.State==RunState.Completed)+" pe="+v.orbit.PeA+" ap="+v.orbit.ApA+" mass="+v.GetTotalMass()+" mid="+exe.Correction+" miss_before="+exe.Before+" miss_after="+exe.After);
+  panel=null;Destroy(this);
+ }
+}
+}}

@@ -1,0 +1,91 @@
+﻿using System.Reflection;
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+using UnityEngine;
+using QingLan;
+using QingLan.Transfers;
+
+[KSPAddon(KSPAddon.Startup.MainMenu,true)]
+public sealed class PerigeeLive : MonoBehaviour {
+    const string Folder="QLPerigee01";
+    string output;
+    Vessel ship {get{return FlightGlobals.ActiveVessel;}}
+    double UT {get{return Planetarium.GetUniversalTime();}}
+    void Log(string line){
+        File.AppendAllText(output+"track.log",DateTime.Now.ToString("HH:mm:ss")+" "+UT.ToString("F3",CultureInfo.InvariantCulture)+" "+line+"\n");
+    }
+    void Snap(string label){ScreenCapture.CaptureScreenshot(output+label+".png");}
+    const BindingFlags Flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+    static Type T(string n){return typeof(FlightPanel).Assembly.GetType("QingLan.Transfers."+n,true);}
+    static object Make(string name,params object[] args){return Activator.CreateInstance(T(name),Flags,null,args,null);}
+    FlightPanel panel;
+    readonly System.Diagnostics.Stopwatch clock=new System.Diagnostics.Stopwatch();
+    void Save(string name){
+        if(HighLogic.SaveFolder!=Folder)throw new Exception("unexpected folder");
+        GamePersistence.SaveGame(name,Folder,SaveMode.OVERWRITE);
+    }
+    IEnumerator Start(){
+        if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||
+            Array.IndexOf(Environment.GetCommandLineArgs(),"-QLPerigeeCheck")<0)yield break;
+        DontDestroyOnLoad(this);Application.runInBackground=true;
+        output=Path.Combine(KSPUtil.ApplicationRootPath,"PerigeeEvidence")+Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(output);
+        Screen.SetResolution(1600,900,false);
+        yield return new WaitForSecondsRealtime(4);
+        HighLogic.SaveFolder=Folder;
+        var blank=GamePersistence.LoadGame("blank",Folder,true,false);
+        if(blank==null||blank.flightState.protoVessels.Count!=0)throw new Exception("expected blank game");
+        // Both stripped sandbox fixtures omit stock scenarios used by the alarm clock UI.
+        blank.AddProtoScenarioModule(typeof(AlarmClockScenario),new[]{GameScenes.SPACECENTER,GameScenes.FLIGHT});
+        HighLogic.CurrentGame=blank;blank.startScene=GameScenes.SPACECENTER;blank.Start();
+        while(HighLogic.LoadedScene!=GameScenes.SPACECENTER)yield return null;
+        yield return new WaitForSecondsRealtime(5);
+        Application.targetFrameRate=90;
+        var load=GamePersistence.LoadGame("park",Folder,true,false);
+        int idx=load.flightState.protoVessels.FindIndex(x=>x.vesselName=="QL-J5A");
+        if(idx<0||HighLogic.SaveFolder!=Folder)throw new Exception("missing lander");
+        FlightDriver.StartAndFocusVessel(load,idx);
+        yield return new WaitForSecondsRealtime(7);
+        while(!HighLogic.LoadedSceneIsFlight||!FlightGlobals.ready||ship==null||ship.packed)yield return null;
+        FlightInputHandler.state.mainThrottle=ship.ctrlState.mainThrottle=0;
+        yield return new WaitForSeconds(3);
+        panel=FindObjectOfType<FlightPanel>();
+        clock.Start();
+        panel.ShowFlight();yield return new WaitForSecondsRealtime(1);
+        Log("loaded "+typeof(FlightPanel).Assembly.Location+" "+ship.vesselName+" parts="+ship.parts.Count+" mass="+ship.GetTotalMass()+" ref="+ship.referenceTransformId);
+        object saved=T("NavigationLog").GetMethod("Find",Flags).Invoke(null,new object[]{ship});
+        if(saved==null)throw new Exception("navigation record missing");
+        var specs=Array.CreateInstance(T("StepSpec"),1);specs.SetValue(Make("StepSpec","星际转移",saved),0);
+        typeof(FlightPanel).GetMethod("StartPlan",Flags).Invoke(panel,new[]{Make("FlightPlan","断点续飞",specs)});
+        string previous="";double next=0;
+        int sequence=0;bool reached=false;
+        while(panel.Snapshot.Active&&clock.Elapsed.TotalSeconds<1050){
+            var s=panel.Snapshot;
+            var key=s.Phase+" "+s.Status;
+            if(key!=previous||UT>=next){
+                Log(key+" cost="+s.Cost+" tMinus="+s.Countdown+" body="+ship.mainBody.bodyName+" pe="+ship.orbit.PeA+" ap="+ship.orbit.ApA+
+                " ecc="+ship.orbit.eccentricity+" mass="+ship.GetTotalMass()+" throttle="+ship.ctrlState.mainThrottle+" rate="+TimeWarp.CurrentRate+
+                " residual="+s.Residual+" callbacks="+panel.InputSubscriptions+" "+string.Join(" | ",s.Rows.ToArray()));
+                next=UT+(s.Firing?5:1000);
+                if(previous!=key){
+                    string name=(++sequence).ToString("00")+"-"+s.Phase;
+                    Snap(name);
+                    if(s.Phase=="Leaving"||s.Phase=="Transfer"||s.Phase=="Kick"&&s.Status.Contains("等待"))Save(name);
+                }
+                previous=key;
+            }
+            if(s.Phase=="Transfer"&&ship.mainBody.bodyName!="Kerbin"){reached=true;yield return null;break;}
+            yield return null;
+        }
+        if(panel.Snapshot.Active)panel.Abort();
+        yield return new WaitForSecondsRealtime(2);
+        Log("terminal reached="+reached+" status="+panel.Snapshot.Status+" cost="+panel.Snapshot.Cost+
+            " body="+ship.mainBody.bodyName+" throttle="+ship.ctrlState.mainThrottle+" callbacks="+panel.InputSubscriptions+" rate="+TimeWarp.CurrentRate);
+        Save(reached?"transfer-final":"halt");Snap("End");
+        yield return new WaitForSecondsRealtime(2);
+        Application.Quit();
+    }
+}

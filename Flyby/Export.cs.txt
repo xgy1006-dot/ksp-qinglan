@@ -1,0 +1,25 @@
+﻿using UnityEngine;
+using System;
+using System.Linq;
+using System.IO;
+using System.Globalization;
+namespace QingLan {
+public class OrbitalTrial:MonoBehaviour {
+ void Start(){
+  if(HighLogic.SaveFolder!="PrecisionFlyby"||!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190"))return;
+  var v=FlightGlobals.ActiveVessel;
+  if(!v.vesselName.Contains("北斗1号"))return;
+  using(var f=new StreamWriter(Path.Combine(KSPUtil.ApplicationRootPath,"flyby.csv"))){
+   f.WriteLine("name,epoch,mu,radius,soi,x,y,z,vx,vy,vz,nx,ny,nz");
+   foreach(string key in new[]{"Kerbin","Mun","Minmus","Duna","Ike","Sun","Vessel"}){
+    var b=FlightGlobals.Bodies.First(x=>x.bodyName==(key=="Vessel"?"Kerbin":key));
+    Orbit o=key=="Vessel"?v.orbit:(key=="Sun"?v.mainBody.orbit:b.orbit);
+    double t=279697162.275833;
+    var r=o.getRelativePositionAtUT(t);var u=o.getOrbitalVelocityAtUT(t);var n=o.GetOrbitNormal();
+    f.WriteLine(key+","+string.Join(",",new[]{t,b.gravParameter,b.Radius,key=="Sun"?0:b.sphereOfInfluence,r.x,r.y,r.z,u.x,u.y,u.z,n.x,n.y,n.z}.Select(x=>x.ToString("R",CultureInfo.InvariantCulture)).ToArray()));
+   }
+  }
+  Debug.Log("[GA] exported UT="+Planetarium.GetUniversalTime()+" pe="+v.orbit.PeA+" ap="+v.orbit.ApA);
+  Destroy(this);
+ }
+}}

@@ -1,0 +1,102 @@
+﻿using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+using UnityEngine;
+using QingLan;
+using QingLan.Transfers;
+
+[KSPAddon(KSPAddon.Startup.MainMenu,true)]
+public sealed class DirectorLive : MonoBehaviour {
+    const string Folder="QLDirector01";
+    string output;
+    Vessel ship {get{return FlightGlobals.ActiveVessel;}}
+    double UT {get{return Planetarium.GetUniversalTime();}}
+    void Log(string line){
+        File.AppendAllText(output+"track.log",DateTime.Now.ToString("HH:mm:ss")+" "+UT.ToString("F3",CultureInfo.InvariantCulture)+" "+line+"\n");
+    }
+    void Snap(string label){ScreenCapture.CaptureScreenshot(output+label+".png");}
+    void Save(string label){
+        if(HighLogic.SaveFolder!=Folder)throw new InvalidOperationException("wrong sandbox");
+        GamePersistence.SaveGame(label,Folder,SaveMode.OVERWRITE);
+    }
+    void Observe(){
+        foreach(var v in FlightGlobals.Vessels.Where(x=>x.loaded)){
+            Log("vessel "+v.vesselName+" "+v.situation+" parts="+v.parts.Count+" m="+v.GetTotalMass()+" ref="+v.referenceTransformId+
+                " SAS="+v.ActionGroups[KSPActionGroup.SAS]+" RCS="+v.ActionGroups[KSPActionGroup.RCS]+" throttle="+v.ctrlState.mainThrottle+
+                " input="+FlightInputHandler.state.mainThrottle+" gimbalsLocked="+v.FindPartModulesImplementing<ModuleGimbal>().Count(g=>g.gimbalLock)+
+                " warp="+TimeWarp.CurrentRateIndex+" pe="+v.orbit.PeA+" ap="+v.orbit.ApA);
+            foreach(var p in v.FindPartModulesImplementing<ModuleDockingNode>())Log("joint "+p.state+" peer="+(p.otherNode!=null&&p.otherNode.otherNode==p));
+        }
+    }
+    IEnumerator Start(){
+        if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||
+            Array.IndexOf(Environment.GetCommandLineArgs(),"-QLDirectorCheck")<0)yield break;
+        DontDestroyOnLoad(this);Application.runInBackground=true;
+        output=Path.Combine(KSPUtil.ApplicationRootPath,"DirectorEvidence")+Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(output);
+        Screen.SetResolution(1600,900,false);
+        yield return new WaitForSecondsRealtime(4);
+        HighLogic.SaveFolder=Folder;
+        var blank=GamePersistence.LoadGame("blank",Folder,true,false);
+        if(blank==null||blank.flightState.protoVessels.Count!=0)throw new Exception("expected blank game");
+        // Both stripped sandbox fixtures omit stock scenarios used by the alarm clock UI.
+        blank.AddProtoScenarioModule(typeof(AlarmClockScenario),new[]{GameScenes.SPACECENTER,GameScenes.FLIGHT});
+        HighLogic.CurrentGame=blank;blank.startScene=GameScenes.SPACECENTER;blank.Start();
+        while(HighLogic.LoadedScene!=GameScenes.SPACECENTER)yield return null;
+        yield return new WaitForSecondsRealtime(5);
+        Application.targetFrameRate=90;
+        var load=GamePersistence.LoadGame("landed",Folder,true,false);
+        load.AddProtoScenarioModule(typeof(AlarmClockScenario),new[]{GameScenes.SPACECENTER,GameScenes.FLIGHT});
+        int idx=load.flightState.protoVessels.FindIndex(x=>x.vesselName=="QL-J5B-Lander");
+        if(idx<0||HighLogic.SaveFolder!=Folder)throw new Exception("missing lander");
+        FlightDriver.StartAndFocusVessel(load,idx);
+        yield return new WaitForSecondsRealtime(7);
+        while(!HighLogic.LoadedSceneIsFlight||!FlightGlobals.ready||ship==null||ship.packed)yield return null;
+        foreach(var x in FindObjectsOfType<ManeuverTool>())x.enabled=false;
+        FlightInputHandler.state.mainThrottle=ship.ctrlState.mainThrottle=0;
+        yield return new WaitForSeconds(3);
+        var panel=FindObjectOfType<FlightPanel>();
+        Log("ready "+typeof(FlightPanel).Assembly.Location);Observe();
+        panel.ShowFlight();
+        yield return new WaitForSecondsRealtime(1);Snap("Ground");
+        yield return new WaitForSecondsRealtime(1);
+        panel.StartReturn(false,false);
+        float original=Time.maximumDeltaTime;Time.maximumDeltaTime=.30f;
+        string last="";double next=0,held=0;int sequence=0;
+        bool rise=false,burn=false,commit=false;
+        for(;;){
+            var s=panel.Snapshot;
+            if(s==null)throw new Exception("snapshot missing");
+            string phase=s.Phase??"";
+            var key=s.Index+"_"+phase+"_"+s.Status;
+            if(!s.Active)break;
+            if(TimeWarp.CurrentRateIndex==0)
+                Time.timeScale=phase=="Wait"?1:s.Index>1?2:phase=="Rise"?2:phase=="Trim"&&s.Countdown>110&&!s.Firing?10:phase=="Match"?5:4;
+            if(phase=="Rise"&&!rise&&ship.verticalSpeed>75){Snap("Ascent");rise=true;}
+            if(phase=="Match"&&!burn&&ship.ctrlState.mainThrottle>.08){Snap("Firing");burn=true;}
+            if(UT>=next||key!=last){
+                Log("step="+s.Index+"/"+s.Total+" "+s.Step+" "+phase+" "+s.Status+" cost="+s.Cost+" budget="+s.Budget+
+                    " alt="+ship.altitude+" m="+ship.GetTotalMass()+" pe="+ship.orbit.PeA+" ap="+ship.orbit.ApA+
+                    " throttle="+ship.ctrlState.mainThrottle+" thrust="+s.Thrust+" residual="+s.Residual+
+                    " callbacks="+panel.InputSubscriptions+" "+string.Join(" | ",s.Rows.ToArray()));
+                if(last!=key)Snap((++sequence).ToString("00")+"-"+s.Index+phase);
+                last=key;next=UT+(phase=="Rise"?2:s.Index>1?3:18);
+            }
+            if(!commit&&s.State==RunState.Waiting&&phase=="Hold"){
+                if(held==0){held=UT;Time.timeScale=1;Snap("Hold");Save("hold8");Observe();}
+                if(UT-held>=2.5){Log("confirm at 8m");panel.Confirm();commit=true;}
+            }
+            yield return null;
+        }
+        Time.timeScale=1;Time.maximumDeltaTime=original;
+        var final=panel.Snapshot;
+        Log("result="+final.State+" "+final.Status+" cost="+final.Cost+" budget="+final.Budget+" callbacks="+panel.InputSubscriptions);
+        yield return new WaitForSecondsRealtime(4);
+        Observe();Save(final.State==RunState.Completed?"director-final":"director-halt");
+        Snap("End");yield return new WaitForSecondsRealtime(2);
+        Log("terminal "+panel.Snapshot.State+" callbacks="+panel.InputSubscriptions);
+        Application.Quit();
+    }
+}

@@ -1,0 +1,39 @@
+﻿using System;
+using UnityEngine;
+using System.Collections;
+using System.Linq;
+using QingLan.Transfers;
+namespace QingLan{
+public partial class FlightPanel {
+    public IEnumerator VerifySingle(){
+        yield return null;yield return null;
+        var sol=ship.patchedConicSolver;
+        if(sol.maneuverNodes.Count!=0)yield break;
+        transferOpen=true;
+        var n=sol.AddManeuverNode(Planetarium.GetUniversalTime()+26);
+        n.DeltaV=new Vector3d(0,0,2);
+        sol.UpdateFlightPlan();
+        double pe=n.nextPatch.PeA,ap=n.nextPatch.ApA,m=ship.GetTotalMass();
+        Debug.Log("[BF] SINGLE START ap="+ap+" pe="+pe+" m="+m);
+        StartSingle();
+        Abort();
+        yield return null;
+        Debug.Log("[BF] CANCEL nodes="+sol.maneuverNodes.Count+" input="+ship.ctrlState.mainThrottle+" massSame="+(ship.GetTotalMass()==m)+" gimbalRestored="+(!ship.FindPartModulesImplementing<ModuleGimbal>()[0].gimbalLock));
+        yield return null;
+        StartSingle();
+        
+        while(Snapshot.Active)yield return null;
+        yield return new WaitForSeconds(1);
+        Debug.Log("[BF] SINGLE END "+Snapshot.Status+" success="+(Snapshot.State==RunState.Completed)+" apErr="+(ship.orbit.ApA-ap)+" peErr="+(ship.orbit.PeA-pe)+" nodes="+sol.maneuverNodes.Count+" throttle="+ship.ctrlState.mainThrottle+" m="+ship.GetTotalMass());
+        Destroy(this);
+    }
+}
+public class OrbitalTrial:MonoBehaviour{
+    IEnumerator Start(){
+        if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||HighLogic.SaveFolder!="OrbitalTrial"||!FlightGlobals.ActiveVessel.vesselName.Contains("j20"))yield break;
+        var panel=gameObject.AddComponent<FlightPanel>();
+        yield return StartCoroutine(panel.VerifySingle());
+        Destroy(this);
+    }
+}
+}

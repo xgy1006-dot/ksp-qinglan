@@ -1,0 +1,26 @@
+﻿using System;using System.Collections;using UnityEngine;using System.Linq;
+namespace QingLan{public class OrbitalTrial:MonoBehaviour{
+ Vessel v; ModuleEngines motor;
+ void Read(string label){
+  double fuel,ox,battery,cap;
+  v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("LiquidFuel").id,out fuel,out cap);
+  v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("Oxidizer").id,out ox,out cap);
+  v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("ElectricCharge").id,out battery,out cap);
+  double dv=9.80665*motor.atmosphereCurve.Evaluate(0)*Math.Log(v.GetTotalMass()/(v.GetTotalMass()-.005*Math.Min(fuel/.45,ox/.55)));
+  var o=v.orbit;
+  Debug.Log("[TEST] "+label+" body="+v.mainBody.bodyName+" ut="+Planetarium.GetUniversalTime()+" pe="+o.PeA+" ap="+o.ApA+" eccentricity="+o.eccentricity+" sma="+o.semiMajorAxis+" radius="+v.mainBody.Radius+" inc="+o.inclination+" period="+o.period+" alt="+v.altitude+" dv="+dv+" fuel="+fuel+" ox="+ox+" battery="+battery+" thrust="+motor.finalThrust+" state="+v.situation+" rails="+v.packed+" link="+v.IsControllable);
+ }
+ IEnumerator Start(){
+  if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||!HighLogic.SaveFolder.StartsWith("PrecisionDuna"))yield break;
+  v=FlightGlobals.ActiveVessel;
+  if(!v.vesselName.Contains("北斗1号") || v.patchedConicSolver.maneuverNodes.Count!=0)yield break;
+  motor=v.FindPartModulesImplementing<ModuleEngines>().First(e=>e.EngineIgnited);
+  Read("check");
+  if(v.mainBody.bodyName!="Duna" || v.situation!=Vessel.Situations.ORBITING || v.orbit.PeA<55000 || v.orbit.ApA>300000 || motor.finalThrust!=0 || v.packed || TimeWarp.CurrentRateIndex!=0)yield break;
+  var stop=Planetarium.GetUniversalTime()+v.orbit.period;
+  TimeWarp.fetch.WarpTo(stop);
+  while(Planetarium.GetUniversalTime()<stop-.5 || TimeWarp.CurrentRateIndex>0 || v.packed)yield return null;
+  yield return new WaitForSeconds(3);
+  Read("oneOrbit");Destroy(this);
+ }
+}}

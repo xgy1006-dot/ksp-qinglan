@@ -1,0 +1,23 @@
+﻿using System;using System.Collections;using UnityEngine;
+namespace QingLan{public class OrbitalTrial:MonoBehaviour{
+ IEnumerator Start(){
+  if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||!HighLogic.SaveFolder.StartsWith("PrecisionDuna"))yield break;
+  Vessel v=FlightGlobals.ActiveVessel;if(!v.vesselName.Contains("北斗1号"))yield break;
+  int prev=-1;
+  while(v==FlightGlobals.ActiveVessel){
+   double ut=Planetarium.GetUniversalTime();
+   int phase=v.mainBody.bodyName=="Duna"?3:v.mainBody.bodyName=="Sun"?(ut>282610000?2:1):(ut>279697180?0:-1);
+   if(phase!=prev){
+    prev=phase;Orbit o=v.orbit;
+    for(int i=0;i<3&&o!=null;i++){
+     Debug.Log("[TEST] patch phase="+phase+" ut="+ut+" body="+o.referenceBody.bodyName+" pe="+o.PeA+" ap="+o.ApA+" endUT="+o.EndUT+" entryUT="+o.StartUT+" end="+o.patchEndTransition);
+     if(o.patchEndTransition==Orbit.PatchTransitionType.FINAL)break;
+     o=o.nextPatch;
+    }
+    if(phase==3)break;
+   }
+   yield return null;
+  }
+  Destroy(this);
+ }
+}}

@@ -1,0 +1,55 @@
+# 本地实飞证据、构建与发布产物
+/Records/
+/Build/
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.zip
+*.7z
+*.rar
+*.log
+*.log.*
+*.dmp
+
+# KSP 个人存档、飞行断点和飞船。保留项目自带的示例船。
+saves/
+Ships/
+Screenshots/
+*.sfs
+*.loadmeta
+*.coast
+*.craft
+!/Jool/*.craft
+
+# 临时测试、编辑器和缓存
+Temp/
+tmp/
+TestResults/
+QingLanKSP_test_*/
+*.tmp
+*.bak
+*~
+.vs/
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.cache/
+.venv/
+Thumbs.db
+.DS_Store
+
+# 录屏与大型媒体
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.gif
+*.bmp
+*.psd
+*.wav

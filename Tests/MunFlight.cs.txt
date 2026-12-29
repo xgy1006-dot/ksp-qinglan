@@ -1,0 +1,60 @@
+﻿using System;using System.Collections;using UnityEngine;using System.Linq;using QingLan.Transfers;using System.IO;using System.Globalization;
+namespace QingLan{public class OrbitalTrial:MonoBehaviour{
+Vessel v;FlightPanel panel;FlightSnapshot exe {get{return panel==null?null:panel.Snapshot;}}NodeSet set;Plan p;
+bool entered;double last;StreamWriter log;string root;
+
+IEnumerator Start(){
+ root=KSPUtil.ApplicationRootPath;
+ if(!root.Contains("QingLanKSP_test_3190")||!HighLogic.SaveFolder.StartsWith("PrecisionMun"))yield break;
+ v=FlightGlobals.ActiveVessel;
+ if(!v.vesselName.Contains("北斗1号") || v.patchedConicSolver.maneuverNodes.Count!=0)yield break;
+ foreach(var g in v.FindPartModulesImplementing<ModuleGimbal>())g.gimbalLock=false;
+ var motor=v.FindPartModulesImplementing<ModuleEngines>().First(e=>e.EngineIgnited);
+ var tr=motor.thrustTransforms[0];
+ Debug.Log("[BF] vessel="+v.vesselName+" parts="+v.parts.Count+" engine="+motor.part.name+" limiter_pct="+motor.thrustPercentage+" offset_m="+Vector3.Cross((Vector3)((Vector3d)tr.position-v.CoM),-tr.forward).magnitude+" axis_deg="+Vector3.Angle(-tr.forward,v.ReferenceTransform.up));
+ double charge,cap;v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("ElectricCharge").id,out charge,out cap);
+ double lead=240;
+ if(lead<65){Debug.Log("[BF] too late "+lead);yield break;}
+ double fuel,ox;v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("LiquidFuel").id,out fuel,out cap);
+ v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("Oxidizer").id,out ox,out cap);
+ double dv=9.80665*motor.atmosphereCurve.Evaluate(0)*Math.Log(v.GetTotalMass()/(v.GetTotalMass()-.005*Math.Min(fuel/.45,ox/.55)));
+ Debug.Log("[BF] fuel="+fuel+" ox="+ox+" dv_available="+dv);
+ motor.thrustPercentage=100;
+ var mun=FlightGlobals.Bodies.First(x=>x.bodyName=="Mun");
+ FlightGlobals.fetch.SetVesselTarget(mun);yield return new WaitForSeconds(1);
+ var s=new Search(v,mun,30,lead,0,0);foreach(int step in s.Run()){}
+ foreach(var a in s.Options)Debug.Log("[BF] option="+a.Label+" dv="+a.Total+" wait="+(a.Depart-s.Epoch)+" coast="+(a.Arrival-a.Depart)+" pe="+(a.Pe-mun.Radius));
+ foreach(var a in s.Options.OrderBy(x=>x.Total)){
+  if(a.Total+15>dv)continue;
+  set=new NodeSet();try{set.Create(s,a);p=a;break;}catch(Exception ex){Debug.Log("[BF] rejected "+ex.Message);}
+ }
+ if(p==null){Debug.Log("[BF] no route");yield break;}
+ Debug.Log("[BF] plan="+p.Label+" node_pe="+set.Height+" entry="+p.Entry+" periapsisUT="+set.SecondUT+" target=Mun");
+ Debug.Log("[BF] FLIGHT START goal=30 UT="+s.Epoch+" charge="+charge+" mass="+v.GetTotalMass()+" apo="+v.orbit.ApA+" pe="+v.orbit.PeA+" dv1="+p.First+" dv2="+p.Second+" eta="+p.Arrival);
+
+ yield return new WaitForSeconds(1);
+ panel=FindObjectOfType<FlightPanel>();panel.ExecuteNodes(set);
+ log=new StreamWriter(Path.Combine(root,HighLogic.SaveFolder+".csv"));log.AutoFlush=true; Debug.Log("[BF] "+HighLogic.SaveFolder+" ut="+p.Depart+" inc="+v.orbit.inclination+" dt="+TimeWarp.fixedDeltaTime);
+ log.WriteLine("UT,phase,warp,mass_t,throttle_cmd,thrust_kN,angle_deg,dv_mps,pe_m,ap_m,alt_m,along,limiter,body,ecc,incl_deg,ec,link,packed");
+}
+void Update(){
+ if(exe==null)return;
+ if(v.mainBody.bodyName=="Mun"&&!entered){entered=true;Debug.Log("[BF] ENTRY "+Planetarium.GetUniversalTime()+" pe="+v.orbit.PeA+" target="+(FlightGlobals.fetch.VesselTarget!=null));}
+ double t=Planetarium.GetUniversalTime();
+ if(t-last>.20 || (exe.Firing) || !exe.Active){
+  var b=exe;var e=v.FindPartModulesImplementing<ModuleEngines>()[0];
+  double ec,c;v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("ElectricCharge").id,out ec,out c);
+  log.WriteLine(string.Format(CultureInfo.InvariantCulture,"{0:F3},{1},{2},{3:F6},{4:F6},{5:F5},{6:F5},{7:F6},{8:F4},{9:F4},{10:F4},{11:F7},{12:F5},{13},{14:G12},{15:F6},{16:F3},{17},{18}",t,exe.Stage,TimeWarp.CurrentRate,v.GetTotalMass(),b==null?0:b.Throttle,e.finalThrust,b==null?0:b.Angle*57.29578,b==null?0:b.Residual,v.orbit.PeA,v.orbit.ApA,v.altitude,b==null?0:b.Along,e.thrustPercentage,v.mainBody.bodyName,v.orbit.eccentricity,v.orbit.inclination,ec,v.IsControllable,v.packed));
+  last=t;
+ }
+ if(!exe.Active){
+  log.Close();Debug.Log("[BF] FLIGHT END "+exe.Status+" remaining_nodes="+v.patchedConicSolver.maneuverNodes.Count+" success="+(exe.State==RunState.Completed)+" pe="+v.orbit.PeA+" ap="+v.orbit.ApA+" mass="+v.GetTotalMass()+" body="+v.mainBody.bodyName+" ecc="+v.orbit.eccentricity+" inc="+v.orbit.inclination+" mid="+exe.Correction+" miss_before="+exe.Before+" miss_after="+exe.After);
+  panel=null;StartCoroutine(Observe());
+ }
+}
+IEnumerator Observe(){
+ yield return new WaitForSeconds(10);
+ Debug.Log("[BF] COAST body="+v.mainBody.bodyName+" t="+Planetarium.GetUniversalTime()+" pe="+v.orbit.PeA+" ap="+v.orbit.ApA+" ecc="+v.orbit.eccentricity+" inc="+v.orbit.inclination+" sit="+v.situation+" target="+(FlightGlobals.fetch.VesselTarget!=null)+" link="+v.IsControllable+" tPe="+v.orbit.timeToPe);
+ Destroy(this);
+}
+}}

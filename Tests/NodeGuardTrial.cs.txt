@@ -1,0 +1,76 @@
+﻿using System;
+using UnityEngine;
+using System.Collections;
+using System.Linq;
+using QingLan.Transfers;
+
+namespace QingLan {
+public partial class FlightPanel {
+    public IEnumerator Smoke(){
+        yield return null;
+        transferOpen=true;useTarget=true;
+        PlanTransfer();
+        while(task!=null)yield return null;
+        Debug.Log("[QLO] panel selected="+(selected!=null)+" note="+note+" hint="+burnHint);
+        yield return new WaitForSeconds(2);
+        FlightGlobals.fetch.SetVesselTarget(null);
+        yield return null;yield return null;
+        Debug.Log("[QLO] panel invalidated="+(search==null && selected==null));
+        Destroy(this);
+    }
+}
+public class OrbitalTrial: MonoBehaviour {
+    static void Assert(bool ok,string what){if(!ok)throw new Exception(what);Debug.Log("[QLO] PASS "+what);}
+    static void Reject(Search s,Plan p,string msg){
+        try{new NodeSet().Create(s,p);}catch(InvalidOperationException e){
+            Assert(e.Message.Contains(msg),"Rejected "+msg);return;
+        }
+        throw new Exception("Unprotected "+msg);
+    }
+    IEnumerator Start(){
+        if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||HighLogic.SaveFolder!="OrbitalTrial")yield break;
+        Vessel v=FlightGlobals.ActiveVessel;
+        PatchedConicSolver c=v.patchedConicSolver;
+        if(c.maneuverNodes.Count!=0)yield break;
+        Debug.Log("[QLO] GUARD START");
+        double t=Planetarium.GetUniversalTime()+325;
+        State a=Search.At(v.orbit,t);
+        V3 z=a.V.Unit,x=(a.R-z*a.R.Dot(z)).Unit,y=Search.Read(v.orbit.GetOrbitNormal()).Unit;
+        Debug.Log("[QLO] radial speed "+a.R.Unit.Dot(a.V));
+        foreach(V3 dv in new V3[]{x,x*(-1),y,y*(-1),z,z*(-1)}){
+            ManeuverNode n=c.AddManeuverNode(t);
+            try{
+                n.DeltaV=NodeSet.Axes(v.orbit,a,dv);c.UpdateFlightPlan();
+                double err=(Search.At(n.nextPatch,t).V-a.V-dv).Len;
+                Assert(err<1e-6,"axis "+n.DeltaV+" err="+err);
+            }finally{n.RemoveSelf();c.UpdateFlightPlan();}
+        }
+        Search s=new Search(v,null,150,180,0,0);
+        foreach(int dummy in s.Run()){}
+        Plan p=s.Options[0];
+        ManeuverNode user=c.AddManeuverNode(p.Arrival+1000);
+        try{
+            user.DeltaV=new Vector3d(0,0,5);c.UpdateFlightPlan();
+            Reject(s,p,"已有机动节点");
+            Assert(c.maneuverNodes.Count==1 && user.DeltaV.z==5,"user node preserved");
+        }finally{user.RemoveSelf();c.UpdateFlightPlan();}
+        State saved=p.Goal;p.Goal.R*=1.1;
+        Reject(s,p,"终点偏差");
+        Assert(c.maneuverNodes.Count==0,"partial rollback");p.Goal=saved;
+        double orig=p.Depart;p.Depart=Planetarium.GetUniversalTime()+10;
+        Reject(s,p,"出发临近");p.Depart=orig;
+        p.Initial.R*=1.1;Reject(s,p,"轨道已改变");p.Initial.R/=1.1;
+        NodeSet own=new NodeSet();own.Create(s,p);
+        ManeuverNode changed=c.maneuverNodes[1];
+        changed.DeltaV+=new Vector3d(1,0,0);c.UpdateFlightPlan();
+        Assert(own.Undo()==1 && c.maneuverNodes.Count==1 && c.maneuverNodes[0]==changed,"edited node preserved");
+        changed.RemoveSelf();c.UpdateFlightPlan();
+        ITargetable target=FlightGlobals.Bodies.First(b=>b.bodyName=="Duna");
+        FlightGlobals.fetch.SetVesselTarget(target);
+        yield return null;
+        var ui=gameObject.AddComponent<FlightPanel>();
+        yield return StartCoroutine(ui.Smoke());
+        Debug.Log("[QLO] GUARD END nodes="+c.maneuverNodes.Count);Destroy(this);
+    }
+}
+}

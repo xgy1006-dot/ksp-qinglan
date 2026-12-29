@@ -1,0 +1,90 @@
+﻿using UnityEngine;
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections;
+using System.Globalization;
+namespace QingLan {
+public class OrbitalTrial:MonoBehaviour {
+ static Orbit DunaAfter(ManeuverNode marker,CelestialBody target) {
+   Orbit o=marker.nextPatch;
+   return o!=null && o.nextPatch!=null && o.nextPatch.referenceBody==target ? o.nextPatch : null;
+ }
+ static double ErrorAt(PatchedConicSolver s,ManeuverNode n,CelestialBody target,Vector3d delta) {
+   n.DeltaV=delta;s.UpdateFlightPlan();
+   Orbit o=DunaAfter(n,target);
+   if(o==null)throw new Exception("lost Duna encounter");
+   return o.PeA-100000;
+ }
+ IEnumerator Start(){
+   string root=KSPUtil.ApplicationRootPath;
+   if(HighLogic.SaveFolder!="PrecisionFlyby"||!root.Contains("QingLanKSP_test_3190"))yield break;
+   var v=FlightGlobals.ActiveVessel;
+   var s=v.patchedConicSolver;
+   if(!v.vesselName.Contains("北斗1号")||s.maneuverNodes.Count!=0)yield break;
+   var target=FlightGlobals.Bodies.First(x=>x.bodyName=="Duna");
+   FlightGlobals.fetch.SetVesselTarget(target);yield return null;
+   int id=0;
+   foreach(string line in File.ReadAllLines(Path.Combine(root,"candidates.csv")).Skip(1)){
+     if(s.maneuverNodes.Count!=0)yield break;
+     var p=line.Split(',').Select(q=>double.Parse(q,CultureInfo.InvariantCulture)).ToArray();
+     var n=s.AddManeuverNode(p[1]);
+     ManeuverNode marker=null;
+     try {
+       n.DeltaV=new Vector3d(p[2],p[3],p[4]);s.UpdateFlightPlan();
+       marker=s.AddManeuverNode((p[8]+p[9])*.5);
+       marker.DeltaV=Vector3d.zero;s.UpdateFlightPlan();
+       var o=n.nextPatch;
+       string path="";double peri=0;
+       for(int j=0;j<7 && o!=null;j++){
+          path+=" "+o.referenceBody.bodyName+"("+o.PeA.ToString("F3")+")";
+          if(o.referenceBody.bodyName=="Mun")peri=o.PeA;
+          if(o.referenceBody==target||o.patchEndTransition==Orbit.PatchTransitionType.FINAL)break;
+          o=o.nextPatch;
+       }
+       Debug.Log("[GA4] #"+id+" path"+path);
+       if(o!=null && o.referenceBody==target && peri>20000 && o.PeA>50000 && Math.Abs(o.PeA-100000)<5000){
+          double before=o.PeA-100000;
+          Vector3d correction=Vector3d.zero;
+          // Linearize the actual KSP periapsis, then use a minimum-norm velocity change.
+          double err=before;
+          for(int it=0;it<4 && Math.Abs(err)>.1;it++){
+             const double step=.0001;
+             Vector3d gradient=Vector3d.zero;
+             for(int ax=0;ax<3;ax++){
+               Vector3d d=Vector3d.zero;d[ax]=step;
+               gradient[ax]=(ErrorAt(s,marker,target,correction+d)-ErrorAt(s,marker,target,correction-d))/(2*step);
+             }
+             if(gradient.sqrMagnitude<1)throw new Exception("ill conditioned");
+             correction-=gradient*(err/gradient.sqrMagnitude);
+             err=ErrorAt(s,marker,target,correction);
+          }
+          o=DunaAfter(marker,target);
+          Debug.Log("[GA4] #"+id+" preError="+before+" correctionUT="+marker.UT.ToString("R")+" dR="+correction.x+" dN="+correction.y+" dP="+correction.z+" cost="+correction.magnitude+" afterError="+err);
+          if(o.patchEndTransition==Orbit.PatchTransitionType.ENCOUNTER || o.EndUT<o.StartUT || Math.Abs(err)>.5){
+             Debug.Log("[GA4] #"+id+" reject before capture "+o.patchEndTransition+" next="+(o.nextPatch==null?"none":o.nextPatch.referenceBody.bodyName));
+          }else{
+          double lo=o.StartUT,hi=o.EndUT;
+          for(int j=0;j<55;j++){
+            double m=(lo+hi)/2;
+            if(Vector3d.Dot(o.getRelativePositionAtUT(m),o.getOrbitalVelocityAtUT(m))<0)lo=m;else hi=m;
+          }
+          double ut=(lo+hi)*.5;
+          double brake=o.getOrbitalVelocityAtUT(ut).magnitude-Math.Sqrt(target.gravParameter/(target.Radius+o.PeA));
+          var n2=s.AddManeuverNode(ut);
+          try {
+            n2.DeltaV=new Vector3d(0,0,-brake);s.UpdateFlightPlan();
+            var z=n2.nextPatch;
+            if(z.referenceBody!=target||z.patchEndTransition!=Orbit.PatchTransitionType.FINAL||Math.Abs(z.PeA-100000)>.5||Math.Abs(z.ApA-100000)>.5)throw new Exception("unverified capture");
+            Debug.Log("[GA4] #"+id+" verify ut="+p[1].ToString("R")+" mun="+peri+" brakeUt="+ut.ToString("R")+" brake="+brake+" total="+(brake+n.DeltaV.magnitude+correction.magnitude)+" body="+z.referenceBody.bodyName+" pe="+z.PeA+" ap="+z.ApA+" inc="+z.inclination+" end="+z.patchEndTransition);
+          }finally{n2.RemoveSelf();}
+          }
+       }
+     }catch(Exception e){Debug.Log("[GA4] issue "+e.Message);}
+     finally{if(marker!=null)marker.RemoveSelf();n.RemoveSelf();s.UpdateFlightPlan();}
+     id++;yield return null;
+   }
+   Debug.Log("[GA4] done remaining="+s.maneuverNodes.Count);
+   Destroy(this);
+ }
+}}

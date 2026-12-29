@@ -1,0 +1,78 @@
+﻿using UnityEngine;
+using System;
+using System.Linq;
+using System.IO;
+using System.Collections;
+using System.Globalization;
+namespace QingLan{
+public class OrbitalTrial : MonoBehaviour{
+ static Vector3d Rot(Vector3d v,double a){
+   return new Vector3d(v.x*Math.Cos(a)-v.y*Math.Sin(a),v.x*Math.Sin(a)+v.y*Math.Cos(a),v.z);
+ }
+ static Vector3d Vec(string[] c,int j){return new Vector3d(N(c[j]),N(c[j+1]),N(c[j+2]));}
+ static double N(string s){return double.Parse(s,CultureInfo.InvariantCulture);}
+ IEnumerator Start(){
+   if(HighLogic.SaveFolder!="PrecisionLaunch"||!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190"))yield break;
+   var root=KSPUtil.ApplicationRootPath;
+   var b=FlightGlobals.Bodies.First(x=>x.bodyName=="Kerbin");
+   var d=FlightGlobals.Bodies.First(x=>x.bodyName=="Duna");
+   var moon=FlightGlobals.Bodies.First(x=>x.bodyName=="Mun");
+   string[] snap=File.ReadAllLines(root+"bodies.csv")[1].Split(',');
+   var old=Vec(snap,5);
+   var fresh=b.orbit.getRelativePositionAtUT(N(snap[1]));
+   double turn=Math.Atan2(fresh.y,fresh.x)-Math.Atan2(old.y,old.x);
+   double now=Planetarium.GetUniversalTime();
+   var actual=(b.GetWorldSurfacePosition(0,0,0)-b.position).xzy;
+   double siteAngle=Math.Atan2(actual.y,actual.x)-turn;
+   Debug.Log("[JOINT] phase UT="+now.ToString("R")+" lon="+(180*siteAngle/Math.PI).ToString("R")+" turn="+turn);
+   var pars=new PatchedConics.SolverParameters();
+   Debug.Log("[JOINT] settings "+pars.maxGeometrySolverIterations+" "+pars.maxTimeSolverIterations+" "+pars.epsilon+" "+pars.outerReaches);
+   int i=0;
+   foreach(string line in File.ReadAllLines(root+"pad.csv").Skip(1)){
+     var cols=line.Split(',');
+     double t=N(cols[5]);
+     var r=Rot(Vec(cols,17),turn);
+     var v=Rot(Vec(cols,20),turn);
+     v+=v.normalized*N(cols[6])+Vector3d.Cross(r,v).normalized*N(cols[7]);
+     var p=new Orbit();p.UpdateFromStateVectors(r,v,b,t);p.StartUT=t;
+     string trace=""; double dh=double.NaN;
+     try{
+       for(int j=0;j<7;j++){
+          Orbit next=new Orbit();
+          bool ok=PatchedConics.CalculatePatch(p,next,p.StartUT,pars,d);
+          if(j==0 && cols[0]=="Mun" && (next.referenceBody!=moon||!ok)){
+             double expect=N(cols[9]),lo=expect-120,hi=expect+120;
+             Func<double,double> gap=(at)=>(p.getRelativePositionAtUT(at)-moon.orbit.getRelativePositionAtUT(at)).magnitude-moon.sphereOfInfluence;
+             if(p.patchEndTransition!=Orbit.PatchTransitionType.ESCAPE||gap(lo)<=0||gap(hi)>=0||p.EndUT<=hi)throw new Exception("Mun crossing not bracketed");
+             for(int z=0;z<45;z++){double m=(lo+hi)/2;if(gap(m)>0)lo=m;else hi=m;}
+             next=new Orbit();next.UpdateFromStateVectors(p.getRelativePositionAtUT(hi)-moon.orbit.getRelativePositionAtUT(hi),p.getOrbitalVelocityAtUT(hi)-moon.orbit.getOrbitalVelocityAtUT(hi),moon,hi);
+             next.StartUT=hi;next.patchStartTransition=Orbit.PatchTransitionType.ENCOUNTER;ok=true;
+             trace+=" split:"+Math.Abs(hi-expect).ToString("F5");
+          }
+          if(p.referenceBody==d){
+             double lo=p.StartUT,hi=p.EndUT;
+             for(int it=0;it<52;it++){
+               double u=.5*(lo+hi);
+               if(Vector3d.Dot(p.getRelativePositionAtUT(u),p.getOrbitalVelocityAtUT(u))<0)lo=u;else hi=u;
+             }
+             double tp=.5*(lo+hi);
+             var rp=p.getRelativePositionAtUT(tp);
+             var vp=p.getOrbitalVelocityAtUT(tp);
+             double speed=Math.Sqrt(d.gravParameter/rp.magnitude);
+             var done=new Orbit();
+             done.UpdateFromStateVectors(rp,vp.normalized*speed,d,tp);
+             trace+=" capture="+tp.ToString("R")+" brake="+(vp.magnitude-speed)+" pe="+done.PeA+" ap="+done.ApA;
+             if(Math.Abs(done.PeA-100000)<1 && Math.Abs(done.ApA-100000)<1 && Math.Abs(tp-N(cols[23]))<3)dh=p.PeA;
+          }
+          trace+=" "+p.referenceBody.bodyName+"("+p.PeA.ToString("F3")+") "+p.patchEndTransition;
+          if(p.referenceBody==d)break;
+          if(!ok||next.referenceBody==null||p.patchEndTransition==Orbit.PatchTransitionType.FINAL)break;
+          p=next;
+       }
+       Debug.Log("[JOINT] "+i+" "+cols[0]+" duna="+dh+" "+trace);
+     }catch(Exception err){Debug.Log("[JOINT] "+trace+" "+err.ToString());}
+     if(++i%20==0)yield return null;
+   }
+   Debug.Log("[JOINT] done "+i);Destroy(this);
+ }
+}}

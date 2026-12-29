@@ -1,0 +1,154 @@
+﻿using System.Reflection;
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+using UnityEngine;
+using QingLan;
+using QingLan.Transfers;
+
+[KSPAddon(KSPAddon.Startup.MainMenu,true)]
+public sealed class WarpLive : MonoBehaviour {
+    const string Folder="QLWarp01";
+    string output;
+    Vessel ship {get{return FlightGlobals.ActiveVessel;}}
+    double UT {get{return Planetarium.GetUniversalTime();}}
+    void Log(string line){
+        File.AppendAllText(output+"track.log",DateTime.Now.ToString("HH:mm:ss")+" "+UT.ToString("F3",CultureInfo.InvariantCulture)+" "+line+"\n");
+    }
+    void Snap(string label){ScreenCapture.CaptureScreenshot(output+label+".png");}
+    const BindingFlags Flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+    static Type T(string n){return typeof(FlightPanel).Assembly.GetType("QingLan.Transfers."+n,true);}
+    static object Make(string name,params object[] args){return Activator.CreateInstance(T(name),Flags,null,args,null);}
+    static void Set(object x,string k,object val){x.GetType().GetField(k,Flags).SetValue(x,val);}
+    FlightPanel panel;
+    readonly System.Diagnostics.Stopwatch clock=new System.Diagnostics.Stopwatch();
+    void Read(string label){
+        var s=panel.Snapshot;
+        Log(label+" sec="+clock.Elapsed.TotalSeconds.ToString("F3")+" index="+TimeWarp.CurrentRateIndex+" rate="+TimeWarp.CurrentRate+
+            " alt="+ship.altitude.ToString("F2")+" pe="+ship.orbit.PeA.ToString("F2")+" ap="+ship.orbit.ApA.ToString("F2")+
+            " dt="+TimeWarp.fixedDeltaTime+" throttle="+ship.ctrlState.mainThrottle+" callbacks="+panel.InputSubscriptions+
+            (s==null?"":" state="+s.State+" remaining="+s.Countdown.ToString("F3")+" "+s.Status));
+    }
+    // Set up only a timed parking interval. No departure trajectory or burn is requested.
+    void BeginCoast(){
+        var stops=Array.CreateInstance(T("Passage"),2);
+        int i=0;double now=UT;
+        foreach(string name in new[]{"Kerbin","Duna"}){
+            var b=FlightGlobals.Bodies.First(x=>x.bodyName==name);
+            var state=T("Search").GetMethod("At",Flags,null,new[]{typeof(Orbit),typeof(double)},null).Invoke(null,new object[]{b.orbit,now});
+            var world=Make("World",name,b.gravParameter,b.Radius,b.Radius+90000,b.sphereOfInfluence,b.orbit.referenceBody.gravParameter,now,state);
+            var p=Make("Passage");Set(p,"Body",world);Set(p,"Radius",b.Radius+90000);
+            Set(p,"Peri",now+19544204.5+250+.6*ship.orbit.period+i*10000000);stops.SetValue(p,i++);
+        }
+        var tour=Make("Tour");Set(tour,"Stops",stops);Set(tour,"First",10.0);Set(tour,"Legs",new Arc[1]);Set(tour,"Corrections",new double[1]);
+        var req=Make("TourRequest");Set(req,"Route",tour);
+        var specs=Array.CreateInstance(T("StepSpec"),1);specs.SetValue(Make("StepSpec","星际转移",req),0);
+        RunPlan(Make("FlightPlan","星际转移",specs));
+    }
+    void RunPlan(object plan){typeof(FlightPanel).GetMethod("StartPlan",Flags).Invoke(panel,new[]{plan});}
+    IEnumerator Measure(string name,double duration){
+        double end=clock.Elapsed.TotalSeconds+duration;
+        int previous=-1;float rate=-1;
+        while(clock.Elapsed.TotalSeconds<end){
+            if(previous!=TimeWarp.CurrentRateIndex||rate!=TimeWarp.CurrentRate){
+                previous=TimeWarp.CurrentRateIndex;rate=TimeWarp.CurrentRate;Read(name);
+            }
+            yield return null;
+        }
+        Read(name+"End");Snap(name);yield return new WaitForSecondsRealtime(.4f);
+    }
+    IEnumerator Normal(){
+        TimeWarp.fetch.CancelAutoWarp();TimeWarp.SetRate(0,true);
+        yield return new WaitForSecondsRealtime(1.5f);
+        while(ship.packed)yield return null;
+    }
+    IEnumerator Start(){
+        if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||
+            Array.IndexOf(Environment.GetCommandLineArgs(),"-QLWarpCheck")<0)yield break;
+        DontDestroyOnLoad(this);Application.runInBackground=true;
+        bool before=Array.IndexOf(Environment.GetCommandLineArgs(),"-QLBefore")>=0;
+        output=Path.Combine(KSPUtil.ApplicationRootPath,before?"WarpBefore":"WarpAfter")+Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(output);
+        Screen.SetResolution(1600,900,false);
+        yield return new WaitForSecondsRealtime(4);
+        HighLogic.SaveFolder=Folder;
+        var blank=GamePersistence.LoadGame("blank",Folder,true,false);
+        if(blank==null||blank.flightState.protoVessels.Count!=0)throw new Exception("expected blank game");
+        // Both stripped sandbox fixtures omit stock scenarios used by the alarm clock UI.
+        blank.AddProtoScenarioModule(typeof(AlarmClockScenario),new[]{GameScenes.SPACECENTER,GameScenes.FLIGHT});
+        HighLogic.CurrentGame=blank;blank.startScene=GameScenes.SPACECENTER;blank.Start();
+        while(HighLogic.LoadedScene!=GameScenes.SPACECENTER)yield return null;
+        yield return new WaitForSecondsRealtime(5);
+        Application.targetFrameRate=90;
+        var load=GamePersistence.LoadGame("park",Folder,true,false);
+        load.AddProtoScenarioModule(typeof(AlarmClockScenario),new[]{GameScenes.SPACECENTER,GameScenes.FLIGHT});
+        int idx=load.flightState.protoVessels.FindIndex(x=>x.vesselName=="QL-J5A");
+        if(idx<0||HighLogic.SaveFolder!=Folder)throw new Exception("missing lander");
+        FlightDriver.StartAndFocusVessel(load,idx);
+        // Disable the stock transfer preview before its background jobs start in the stripped fixture.
+        float until=Time.realtimeSinceStartup+7;
+        while(Time.realtimeSinceStartup<until){
+            foreach(var x in FindObjectsOfType<ManeuverTool>())x.enabled=false;
+            yield return null;
+        }
+        while(!HighLogic.LoadedSceneIsFlight||!FlightGlobals.ready||ship==null||ship.packed)yield return null;
+        foreach(var x in FindObjectsOfType<ManeuverTool>())x.enabled=false;
+        FlightInputHandler.state.mainThrottle=ship.ctrlState.mainThrottle=0;
+        yield return new WaitForSeconds(3);
+        panel=FindObjectOfType<FlightPanel>();
+        clock.Start();panel.ShowFlight();
+        Log("assembly "+typeof(FlightPanel).Assembly.Location+" rates "+string.Join(",",TimeWarp.fetch.warpRates.Select(x=>x.ToString()).ToArray()));
+        Read("ready");
+        double begin=clock.Elapsed.TotalSeconds;
+        BeginCoast();
+        yield return StartCoroutine(Measure("Auto",4));
+        if(before){
+            panel.Abort();Read("abort");yield return StartCoroutine(Normal());
+            var buttons=FindObjectOfType<KSP.UI.UITimeWarpController>();
+            buttons.ClickTimewarp7();yield return StartCoroutine(Measure("Button",5));yield return StartCoroutine(Normal());
+            TimeWarp.SetRate(7,true);yield return StartCoroutine(Measure("Direct",3));yield return StartCoroutine(Normal());
+            TimeWarp.fetch.WarpTo(UT+19544204.5);yield return StartCoroutine(Measure("WarpTo",5));yield return StartCoroutine(Normal());
+        }else{
+            double next=0;int old=-1;
+            while(panel.Snapshot.Active && panel.Snapshot.Countdown>.85 && clock.Elapsed.TotalSeconds-begin<360){
+                if(old!=TimeWarp.CurrentRateIndex||clock.Elapsed.TotalSeconds>next){
+                    old=TimeWarp.CurrentRateIndex;Read("coast");next=clock.Elapsed.TotalSeconds+20;
+                    if(old==3&&panel.Snapshot.Countdown<500)Snap("Slow");
+                }
+                yield return null;
+            }
+            Read("handoff");Snap("Handoff");
+            yield return null;
+            panel.Abort();Read("release");
+            yield return new WaitForSecondsRealtime(2);
+            if(TimeWarp.CurrentRateIndex==0&&!ship.packed){
+                var solver=ship.patchedConicSolver;
+                var node=solver.AddManeuverNode(UT+205000);
+                node.DeltaV=new Vector3d(0,0,3);solver.UpdateFlightPlan();
+                yield return new WaitForSecondsRealtime(.2f);
+                RunPlan(T("Plans").GetMethod("Nodes",Flags).Invoke(null,new object[]{null,true,0,null}));
+                bool captured=false;old=-1;next=0;begin=clock.Elapsed.TotalSeconds;
+                while(panel.Snapshot.Active&&clock.Elapsed.TotalSeconds-begin<110){
+                    if(old!=TimeWarp.CurrentRateIndex||clock.Elapsed.TotalSeconds>next||(!captured&&ship.ctrlState.mainThrottle>0)){
+                        old=TimeWarp.CurrentRateIndex;Read("node");next=clock.Elapsed.TotalSeconds+3;
+                        if(old==7)Snap("NodeFast");
+                        if(!captured&&ship.ctrlState.mainThrottle>0){captured=true;Snap("Firing");}
+                    }
+                    yield return null;
+                }
+                Read("nodeEnd");if(panel.Snapshot.Active)panel.Abort();Snap("Done");
+                GamePersistence.SaveGame("warp-final",Folder,SaveMode.OVERWRITE);
+                yield return new WaitForSecondsRealtime(4);
+                if(!panel.Snapshot.Active&&ship.altitude>70000){
+                    Read("directReady");
+                    TimeWarp.SetRate(7,true);
+                    yield return StartCoroutine(Measure("DirectSettled",2));
+                    yield return StartCoroutine(Normal());
+                }
+            }
+        }
+        yield return new WaitForSecondsRealtime(2);Read("end");Application.Quit();
+    }
+}

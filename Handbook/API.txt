@@ -1,0 +1,261 @@
+﻿CelestialBody|field|double Radius
+CelestialBody|field|double gravParameter
+CelestialBody|field|double sphereOfInfluence
+CelestialBody|field|double atmosphereDepth
+CelestialBody|property|Vector3d position { get; set; }
+CelestialBody|property|Orbit orbit { get; }
+CelestialBody|method|double GetPressure(double altitude)
+CelestialBody|method|double GetTemperature(double altitude)
+CelestialBody|method|double GetDensity(double pressure, double temperature)
+CelestialBody|method|double GetSpeedOfSound(double pressure, double density)
+CelestialBody|method|Vector3d getRFrmVel(Vector3d worldPos)
+CelestialBody|method|Vector3d GetWorldSurfacePosition(double lat, double lon, double alt)
+DragCubeList|property|float AreaDrag { get; }
+DragCubeList|property|float Area { get; }
+DragCubeList|property|Vector3 LiftForce { get; }
+DragCubeList|property|float DragCoeff { get; }
+DragCubeList|property|Vector3 DragVector { get; }
+DragCubeList|method|void SetDragWeights()
+DragCubeList|method|void SetDrag(Vector3 vector, float machNumber)
+DragCubeList|method|float GetCubeAreaDir(Vector3 dir, float[] areas)
+DragCubeList|method|float GetCubeAreaDir(Vector3 dir)
+FlightCtrlState|field|float mainThrottle
+FlightCtrlState|field|float roll
+FlightCtrlState|field|float yaw
+FlightCtrlState|field|float pitch
+FlightCtrlState|field|float rollTrim
+FlightCtrlState|field|float yawTrim
+FlightCtrlState|field|float pitchTrim
+FlightCtrlState|field|float X
+FlightCtrlState|field|float Y
+FlightCtrlState|field|float Z
+FlightGlobals|field|static bool ready
+FlightGlobals|field|static Vector3d ship_tgtVelocity
+FlightGlobals|property|static FlightGlobals fetch { get; }
+FlightGlobals|property|static Vessel ActiveVessel { get; }
+FlightGlobals|property|ITargetable VesselTarget { get; }
+FlightGlobals|method|void SetVesselTarget(ITargetable tgt, bool overrideInputLock /* optional */)
+FlightGlobals|method|static Vector3d getGeeForceAtPosition(Vector3d pos)
+FlightGlobals|method|static Vector3d getGeeForceAtPosition(Vector3d pos, CelestialBody mainBody)
+FlightGlobals|method|static double getStaticPressure(double altitude, CelestialBody body /* optional */)
+FlightGlobals|method|static double getStaticPressure(Vector3d position)
+FlightGlobals|method|static double getStaticPressure(Vector3d position, CelestialBody body)
+FlightGlobals|method|static double getStaticPressure()
+FlightGlobals|method|static double getAtmDensity(double pressure, double temperature, CelestialBody body /* optional */)
+FlightGlobals|method|static CelestialBody GetHomeBody()
+GameEvents|field|static EventData<Vessel> onVesselDestroy
+GameEvents|field|static EventData<Vessel> onVesselChange
+GameEvents|field|static EventData<Vessel> onVesselLoaded
+GameEvents|field|static EventData<Vessel> onVesselUnloaded
+GameEvents|field|static EventData<Vessel> onVesselWasModified
+GameEvents|field|static EventData<GameScenes> onGameSceneLoadRequested
+GameEvents|field|static EventData<Part> onPartUndock
+GameEvents|field|static EventData<GameEvents.FromToAction<Part,Part>> onPartCouple
+GameEvents|field|static EventData<uint,uint> onVesselDocking
+ITargetable|method|Transform GetTransform()
+ITargetable|method|Vector3 GetObtVelocity()
+ITargetable|method|Vector3 GetSrfVelocity()
+ITargetable|method|Vector3 GetFwdVector()
+ITargetable|method|Vessel GetVessel()
+ITargetable|method|string GetName()
+ITargetable|method|string GetDisplayName()
+ITargetable|method|Orbit GetOrbit()
+ITargetable|method|OrbitDriver GetOrbitDriver()
+ITargetable|method|VesselTargetModes GetTargetingMode()
+ITargetable|method|bool GetActiveTargetable()
+ManeuverNode|field|double UT
+ManeuverNode|field|Vector3d DeltaV
+ManeuverNode|field|Orbit patch
+ManeuverNode|field|Orbit nextPatch
+ManeuverNode|method|void OnGizmoUpdated(Vector3d dV, double ut)
+ManeuverNode|method|void RemoveSelf()
+ManeuverNode|method|Vector3d GetBurnVector(Orbit currentOrbit)
+ModuleControlSurface|field|float ctrlSurfaceRange
+ModuleControlSurface|field|bool mirrorDeploy
+ModuleControlSurface|field|bool ignorePitch
+ModuleControlSurface|field|bool ignoreYaw
+ModuleControlSurface|field|bool ignoreRoll
+ModuleControlSurface|field|bool deploy
+ModuleControlSurface|field|bool deployInvert
+ModuleControlSurface|field|float deployAngle
+ModuleControlSurface|field|float authorityLimiter
+ModuleControlSurface|field|float angleOfAttack
+ModuleControlSurface|property|float currentDeployAngle { get; }
+ModuleControlSurface|method|Vector3 GetPotentialLift(bool positiveDeflection)
+ModuleDockingNode|field|string nodeTransformName
+ModuleDockingNode|field|float acquireRange
+ModuleDockingNode|field|float captureRange
+ModuleDockingNode|field|string referenceAttachNode
+ModuleDockingNode|field|string nodeType
+ModuleDockingNode|field|bool gendered
+ModuleDockingNode|field|bool genderFemale
+ModuleDockingNode|field|bool snapRotation
+ModuleDockingNode|field|float snapOffset
+ModuleDockingNode|field|string state
+ModuleDockingNode|field|Transform nodeTransform
+ModuleDockingNode|field|uint dockedPartUId
+ModuleDockingNode|field|ModuleDockingNode otherNode
+ModuleDockingNode|property|bool IsDisabled { get; }
+ModuleDockingNode|method|Transform GetTransform()
+ModuleDockingNode|method|Vector3 GetObtVelocity()
+ModuleDockingNode|method|Vector3 GetFwdVector()
+ModuleDockingNode|method|Vessel GetVessel()
+ModuleDockingNode|method|Orbit GetOrbit()
+ModuleEngines|field|List<Transform> thrustTransforms
+ModuleEngines|field|List<float> thrustTransformMultipliers
+ModuleEngines|field|float finalThrust
+ModuleEngines|field|float realIsp
+ModuleEngines|field|bool flameout
+ModuleEngines|field|bool EngineIgnited
+ModuleEngines|field|float thrustPercentage
+ModuleEngines|method|float GetMaxThrust()
+ModuleLiftingSurface|field|float deflectionLiftCoeff
+ModuleLiftingSurface|field|FloatCurve liftCurve
+ModuleLiftingSurface|field|FloatCurve liftMachCurve
+ModuleLiftingSurface|field|bool useInternalDragModel
+ModuleLiftingSurface|field|FloatCurve dragCurve
+ModuleLiftingSurface|field|FloatCurve dragMachCurve
+ModuleLiftingSurface|field|Vector3 liftForce
+ModuleLiftingSurface|field|Vector3 dragForce
+ModuleLiftingSurface|field|float liftScalar
+ModuleLiftingSurface|field|float dragScalar
+ModuleLiftingSurface|field|float liftDot
+ModuleLiftingSurface|method|void SetupCoefficients(Vector3 pointVelocity, out Vector3 nVel, out Vector3 liftVector, out float liftDot, out float absDot)
+ModuleLiftingSurface|method|Vector3 GetLiftVector(Vector3 liftVector, float liftDot, float absDot, double Q, float mach)
+ModuleLiftingSurface|method|Vector3 GetDragVector(Vector3 nVel, float absDot, double Q)
+ModuleLiftingSurface|method|Vector3 GetDragVector(Vector3 nVel, float absDot, double Q, float mach)
+ModuleRCS|field|List<Transform> thrusterTransforms
+ModuleRCS|field|bool useZaxis
+ModuleRCS|field|float thrusterPower
+ModuleRCS|field|bool rcsEnabled
+ModuleRCS|field|float thrustPercentage
+ModuleRCS|field|bool enableYaw
+ModuleRCS|field|bool enablePitch
+ModuleRCS|field|bool enableRoll
+ModuleRCS|field|bool enableX
+ModuleRCS|field|bool enableY
+ModuleRCS|field|bool enableZ
+ModuleRCS|field|float realISP
+ModuleRCSFX|method|string GetModuleDisplayName()
+Orbit|field|CelestialBody referenceBody
+Orbit|field|double inclination
+Orbit|field|double eccentricity
+Orbit|field|double semiMajorAxis
+Orbit|field|double LAN
+Orbit|field|double argumentOfPeriapsis
+Orbit|field|double epoch
+Orbit|field|double meanAnomalyAtEpoch
+Orbit|field|double period
+Orbit|field|static Orbit.FindClosestPointsDelegate FindClosestPoints
+Orbit|field|static Orbit.SolveClosestApproachDelegate SolveClosestApproach
+Orbit|field|static Orbit.SolveSOI_Delegate SolveSOI
+Orbit|field|double StartUT
+Orbit|field|double EndUT
+Orbit|field|bool activePatch
+Orbit|field|Orbit.PatchTransitionType patchEndTransition
+Orbit|field|Orbit nextPatch
+Orbit|property|double PeA { get; }
+Orbit|property|double ApA { get; }
+Orbit|method|Orbit()
+Orbit|method|Orbit(double inc, double e, double sma, double lan, double argPe, double mEp, double t, CelestialBody body)
+Orbit|method|Orbit(Orbit orbit)
+Orbit|method|void UpdateFromStateVectors(Vector3d pos, Vector3d vel, CelestialBody refBody, double UT)
+Orbit|method|double GetUTforTrueAnomaly(double tA, double wrapAfterSeconds)
+Orbit|method|Vector3d getPositionAtUT(double UT)
+Orbit|method|Vector3d getRelativePositionAtUT(double UT)
+Orbit|method|Vector3d getOrbitalVelocityAtUT(double UT)
+Orbit|method|Vector3d GetOrbitNormal()
+Orbit|method|double GetRadiusAtUT(double time)
+Orbit|method|double TrueAnomalyAtUT(double UT)
+Orbit|method|double GetOrbitalStateVectorsAtUT(double UT, out Vector3d pos, out Vector3d vel)
+Orbit|method|double GetOrbitalStateVectorsAtUT(double UT, out Orbit.State state)
+Orbit|method|double GetOrbitalCurvatureAtTrueAnomaly(double ta)
+Orbit|delegate|int FindClosestPoints.Invoke(Orbit p, Orbit s, ref double CD, ref double CCD, ref double FFp, ref double FFs, ref double SFp, ref double SFs, double epsilon, int maxIterations, ref int iterationCount)
+Orbit|delegate|double SolveClosestApproach.Invoke(Orbit p, Orbit s, ref double UT, double dT, double threshold, double MinUT, double MaxUT, double epsilon, int maxIterations, ref int iterationCount)
+Orbit|delegate|bool SolveSOI.Invoke(Orbit p, Orbit s, ref double UT, double dT, double Rsoi, double MinUT, double MaxUT, double epsilon, int maxIterations, ref int iterationCount)
+Part|field|uint persistentId
+Part|field|Vector3 CoMOffset
+Part|field|Vector3 CoPOffset
+Part|field|Vector3 CoLOffset
+Part|field|Rigidbody rb
+Part|field|double dynamicPressurekPa
+Part|field|double atmDensity
+Part|field|Vector3 dragVectorDir
+Part|field|float dragScalar
+Part|field|double machNumber
+Part|field|bool hasLiftModule
+Part|field|float bodyLiftScalar
+Part|property|Vector3 WCoM { get; }
+Part|property|Rigidbody Rigidbody { get; }
+Part|property|DragCubeList DragCubes { get; }
+Part|property|bool ShieldedFromAirstream { get; set; }
+Part|method|T FindModuleImplementing<T>()
+PatchedConics|field|static PatchedConics.GetClosestApproachDelegate GetClosestApproach
+PatchedConics|field|static PatchedConics.EncountersBodyDelegate EncountersBody
+PatchedConics|field|static PatchedConics.CheckEncounterDelegate CheckEncounter
+PatchedConics|field|static PatchedConics.CalculatePatchDelegate CalculatePatch
+PatchedConics|delegate|double GetClosestApproach.Invoke(Orbit p, Orbit s, double startEpoch, double dT, PatchedConics.SolverParameters pars)
+PatchedConics|delegate|bool EncountersBody.Invoke(Orbit p, Orbit s, Orbit nextPatch, OrbitDriver sec, double startEpoch, PatchedConics.SolverParameters pars)
+PatchedConics|delegate|bool CheckEncounter.Invoke(Orbit p, Orbit nextPatch, double startEpoch, OrbitDriver sec, CelestialBody targetBody, PatchedConics.SolverParameters pars, bool logErrors /* optional */)
+PatchedConics|delegate|bool CalculatePatch.Invoke(Orbit p, Orbit nextPatch, double startEpoch, PatchedConics.SolverParameters pars, CelestialBody targetBody)
+PatchedConicSolver|field|List<Orbit> patches
+PatchedConicSolver|field|List<ManeuverNode> maneuverNodes
+PatchedConicSolver|field|int patchesAhead
+PatchedConicSolver|method|void UpdateFlightPlan()
+PatchedConicSolver|method|Orbit FindPatchContainingUT(double UT)
+PatchedConicSolver|method|ManeuverNode AddManeuverNode(double UT)
+PatchedConicSolver|method|void RemoveManeuverNode(ManeuverNode node)
+Planetarium|method|static double GetUniversalTime()
+TimeWarp|property|static float CurrentRate { get; }
+TimeWarp|property|static int CurrentRateIndex { get; }
+TimeWarp|property|static float fixedDeltaTime { get; }
+Vessel|field|Guid id
+Vessel|field|List<Part> parts
+Vessel|field|uint referenceTransformId
+Vessel|field|PatchedConicSolver patchedConicSolver
+Vessel|field|FlightCtrlState ctrlState
+Vessel|field|double altitude
+Vessel|field|double radarAltitude
+Vessel|field|bool loaded
+Vessel|field|bool packed
+Vessel|field|bool Splashed
+Vessel|field|Vessel.Situations situation
+Vessel|field|Vector3d obt_velocity
+Vessel|field|Vector3d srf_velocity
+Vessel|field|Vector3d upAxis
+Vessel|field|Vector3 CoM
+Vessel|field|Vector3d CoMD
+Vessel|field|Vector3 angularVelocity
+Vessel|field|Vector3d angularVelocityD
+Vessel|field|double verticalSpeed
+Vessel|field|double srfSpeed
+Vessel|field|double mach
+Vessel|field|double atmosphericTemperature
+Vessel|field|double staticPressurekPa
+Vessel|field|double dynamicPressurekPa
+Vessel|field|double atmDensity
+Vessel|field|double speedOfSound
+Vessel|field|Vector3d north
+Vessel|field|Vector3d east
+Vessel|field|ITargetable targetObject
+Vessel|field|FlightInputCallback OnPreAutopilotUpdate
+Vessel|field|FlightInputCallback OnPostAutopilotUpdate
+Vessel|field|FlightInputCallback OnFlyByWire
+Vessel|property|Transform ReferenceTransform { get; }
+Vessel|property|Orbit orbit { get; }
+Vessel|property|CelestialBody mainBody { get; }
+Vessel|property|bool LandedOrSplashed { get; }
+Vessel|property|bool HoldPhysics { get; }
+Vessel|property|bool isActiveVessel { get; }
+Vessel|property|Vector3 CurrentCoM { get; }
+Vessel|property|bool isEVA { get; }
+Vessel|property|bool IsControllable { get; }
+Vessel|property|ActionGroupList ActionGroups { get; }
+Vessel|method|Part GetReferenceTransformPart()
+Vessel|method|Vector3d GetWorldPos3D()
+Vessel|method|float GetTotalMass()
+Vessel|method|Transform GetTransform()
+Vessel|method|Vector3 GetObtVelocity()
+Vessel|method|Vector3 GetSrfVelocity()
+Vessel|method|Vector3 GetFwdVector()
+Vessel|method|Orbit GetOrbit()

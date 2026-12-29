@@ -1,0 +1,111 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSP 物理计算与程序接口技术手册 · 青岚飞控</title>
+<style>
+:root{--paper:#fff;--ink:#142e3d;--sub:#476174;--accent:#006c66;--rule:#d9e4e8;--light:#f2f7f8;--mint:#eaf6f2;--nav:#f7f9fa;--mono:Consolas,"Microsoft YaHei",monospace}
+*{box-sizing:border-box}
+html{scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.85 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1390px;margin:auto;display:grid;grid-template-columns:276px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;padding:29px 18px;background:var(--nav);border-right:1px solid var(--rule);overflow:auto}
+article{padding:44px clamp(24px,4vw,72px) 80px;min-width:0;overflow-wrap:anywhere}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px}a:hover{text-decoration:underline}
+nav a,.brand{display:flex;align-items:baseline;text-decoration:none;border-radius:6px;padding:9px 10px;gap:10px;color:var(--ink);font-size:14px}
+nav a[aria-current],nav a:hover{background:var(--mint);color:var(--accent)}
+.brand{font-weight:700;font-size:17px;align-items:center;letter-spacing:1px;padding:0 6px 20px}
+.brand svg{width:38px;height:35px;color:var(--accent)}
+i{font:600 .9em var(--mono);color:var(--accent);letter-spacing:.02em}
+input{border:1px solid var(--rule);border-radius:6px;width:100%;background:var(--paper);padding:12px;font:inherit;font-size:14px;color:var(--ink)}
+input:focus{outline:2px solid var(--accent)}
+small,aside p{font-size:12px;color:var(--sub)}
+aside p{margin:12px 8px}nav{margin-top:22px}aside footer{border-top:1px solid var(--rule);margin-top:18px;padding:16px 8px;font-size:13px}
+header{border-bottom:3px solid var(--ink);padding-bottom:25px}
+header small{color:var(--accent);font:700 13px var(--mono);letter-spacing:.10em}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.45;letter-spacing:-.02em;margin:12px 0 9px}
+header p{margin:0;color:var(--sub);font-size:14px}
+.jump{display:flex;flex-wrap:wrap;gap:12px 23px;margin-top:18px;font-size:14px}
+section{padding-top:34px;border-bottom:1px solid var(--rule);padding-bottom:24px}
+h2{font-size:25px;line-height:1.45;margin:0 0 20px;display:flex;gap:14px;align-items:baseline}
+h3{font-size:19px;margin:32px 0 12px;line-height:1.6}h3 a{font:600 16px var(--mono);text-decoration:none}
+p{margin:13px 0}ul,ol{padding-left:24px}li{margin:7px 0}li::marker{color:var(--accent);font-weight:bold}
+code{background:var(--light);padding:2px 4px;color:var(--ink);font: .925em/1.6 var(--mono);border-radius:3px;white-space:normal;overflow-wrap:anywhere}
+pre{background:#112d40;color:#e8f8f6;border-radius:7px;padding:17px 21px;overflow:auto;margin:16px 0}
+pre code{white-space:pre;color:inherit;background:transparent;padding:0;font-size:14px}
+.table{overflow:auto;margin:18px 0}
+table{border-spacing:0;border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.7}
+td,th{text-align:left;padding:11px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{background:var(--light);font-size:14px;white-space:nowrap;border-top:1px solid var(--rule)}
+td:first-child{min-width:112px;font-weight:500}tr:hover td{background:var(--nav)}td code{font-size:14px}
+.tip{padding:14px 18px;border-left:3px solid var(--accent);background:var(--mint);margin:17px 0}
+details{border:1px solid var(--rule);margin:8px 0;border-radius:6px}summary{cursor:pointer;padding:10px 14px;background:var(--nav);font:600 16px/1.6 var(--mono);border-radius:6px}summary small{float:right;font-weight:400}
+.sig{display:grid;grid-template-columns:66px 1fr;align-items:baseline;padding:9px 12px;border-top:1px solid var(--rule)}
+.sig code{background:transparent;padding:0;word-break:break-word}.sig span{font-size:12px;color:var(--sub)}
+details p{padding:0 14px}details pre{margin:0}
+#hits{max-height:46vh;overflow:auto}#hits button{display:block;background:none;font:inherit;font-size:13px;border:none;color:var(--ink);text-align:left;width:100%;border-bottom:1px solid var(--rule);padding:8px;cursor:pointer;overflow-wrap:anywhere}
+#hits button:hover{background:var(--mint)}#hits b{display:block;font-size:12px;color:var(--accent)}.found{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:870px){main{display:block}aside{position:static;height:auto;padding:16px}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(218px,1fr));margin-top:7px}nav a{padding:5px}aside footer{display:none}.brand{padding-bottom:10px}aside p{margin:5px}article{padding:23px 16px}h2{font-size:21px}body{font-size:15px}th{white-space:normal}.table table{min-width:575px}summary small{float:none;margin-left:12px}input{font-size:16px}}
+@media(prefers-color-scheme:dark){:root{--paper:#10202a;--nav:#132833;--ink:#e8f0f4;--sub:#aec4ca;--accent:#6ae2c7;--mint:#153937;--light:#1c3442;--rule:#36515e}}
+@media print{main{display:block}aside,.jump{display:none}article{padding:0}body{font-size:10pt}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}pre{background:white;color:black}pre code{white-space:pre-wrap}.table{overflow:visible}td,th{font-size:9pt;padding:6px}table{table-layout:fixed}th{white-space:normal}a{text-decoration:none}section{break-before:page}section:first-of-type{break-before:auto}}
+</style>
+<body id="top"><main><aside>
+<a href="#top" class="brand"><svg viewBox="0 0 42 38" aria-hidden="true"><ellipse cx="21" cy="19" rx="20" ry="9" transform="rotate(-34 21 19)" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="currentColor" d="M5 26 31 7 26 31 20 21Z"/><circle cx="8" cy="19" r="3.2" fill="currentColor"/></svg>青岚飞控</a>
+<input type="search" id="q" placeholder="搜索章节、类型或方法" aria-label="搜索手册">
+<p id="msg" aria-live="polite">按 / 搜索，Esc 清除</p><div id="hits"></div>
+<nav aria-label="章节">@@NAV@@</nav><footer><a href="Handbook.md">Markdown 原稿</a>　<a href="API.txt">签名清单</a><p>原版物理 · KSP 1.12.5.3190<br>Windows x64　/　中文</p></footer>
+</aside><article><header>
+<small>KERBAL SPACE PROGRAM　/　1.12.5</small>
+<h1>KSP 物理计算与程序接口技术手册</h1>
+<p>工程参考版 1.2　·　@@COUNT@@ 条接口记录　·　转移与点火 25 项离线检查　·　160 km 实飞</p>
+<div class="jump"><a href="#p3-4">飞翼遥测回算</a><a href="#p4-6">轨道转移实现</a><a href="#p4-10">自动执行实飞</a><a href="#p5-3">最近点搜索</a><a href="#p6-2">对接口姿态与速度</a></div>
+</header>@@CONTENT@@</article></main>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits'),msg=document.getElementById('msg');
+const toc=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('section')];
+const rows=[...document.querySelectorAll('article h2, article h3, article p, article tr, article li, article pre, article summary, .sig')].map(el=>{
+ const d=el.closest('details'),label=d?d.querySelector('summary').textContent:el.closest('section')?.querySelector('h2').textContent||'手册';
+ const line=el.textContent.trim();
+ return {el,label,line,hay:(el.classList.contains('sig')?d.id.slice(4)+'.'+line:line).toLowerCase()};
+});
+let last=null;
+function reveal(el){
+ if(!el)return;
+ const d=el.closest('details');if(d)d.open=true;
+ if(last)last.classList.remove('found');
+ last=el;el.classList.add('found');
+ el.scrollIntoView({block:'center',inline:'nearest'});
+}
+function search(){
+ const key=q.value.trim().toLowerCase();hits.replaceChildren();
+ if(!key){msg.textContent='按 / 搜索，Esc 清除';if(last)last.classList.remove('found');return;}
+ const keys=key.split(/[.\s]+/).filter(Boolean);
+ const found=rows.filter(r=>keys.length&&keys.every(k=>r.hay.includes(k)));
+ if(key.includes('.')||/^[a-z]/.test(key))found.sort((a,b)=>Number(b.el.classList.contains('sig'))-Number(a.el.classList.contains('sig')));
+ msg.textContent=found.length?'找到 '+found.length+' 处匹配':'无匹配，可尝试缩短关键词';
+ for(const r of found){
+  const btn=document.createElement('button'),b=document.createElement('b');
+  const idx=Math.max(0,r.line.toLowerCase().indexOf(keys[keys.length-1])-15);
+  b.textContent=r.label;btn.append(b,document.createTextNode((idx?'…':'')+r.line.slice(idx,idx+84)));
+  btn.onclick=()=>reveal(r.el);hits.append(btn);
+ }
+}
+q.addEventListener('input',search);
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&e.target!==q){e.preventDefault();q.focus();q.select();}
+ if(e.key==='Escape'){q.value='';search();q.blur()}
+ if(e.target===q&&e.key==='Enter')hits.querySelector('button')?.click();
+});
+function locate(){
+ const el=document.getElementById(location.hash.slice(1)); if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+}
+window.addEventListener('hashchange',locate);locate();
+function track(){
+ let at=0;sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<120)at=i});
+ toc.forEach((a,i)=>i===at?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
+}
+window.addEventListener('scroll',track,{passive:true});track();
+let openBefore=[];
+window.addEventListener('beforeprint',()=>{openBefore=[...document.querySelectorAll('details:not([open])')];openBefore.forEach(d=>d.open=true)});
+window.addEventListener('afterprint',()=>openBefore.forEach(d=>d.open=false));
+</script>
+</body></html>

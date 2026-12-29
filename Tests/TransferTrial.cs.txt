@@ -1,0 +1,49 @@
+﻿using System;
+using UnityEngine;
+using System.Collections;
+using System.Linq;
+using QingLan.Transfers;
+namespace QingLan {
+public class OrbitalTrial: MonoBehaviour {
+    IEnumerator Start(){
+        if(!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190")||HighLogic.SaveFolder!="OrbitalTrial")yield break;
+        Vessel v=FlightGlobals.ActiveVessel;
+        PatchedConicSolver solver=v.patchedConicSolver;
+        if(solver.maneuverNodes.Count!=0)yield break;
+        Debug.Log("[QLO] MATRIX START "+v.vesselName+" UT="+Planetarium.GetUniversalTime()+" e="+v.orbit.eccentricity+" a="+v.orbit.semiMajorAxis);
+        var ship=FlightGlobals.Vessels.First(x=>x.vesselName.Contains("j20")&&x.situation==Vessel.Situations.ORBITING);
+        var tg=new System.Collections.Generic.List<ITargetable>{null,ship};
+        foreach(string key in new[]{"Mun","Minmus","Duna","Moho","Eve","Dres","Jool","Eeloo"})
+            tg.Add(FlightGlobals.Bodies.First(x=>x.bodyName==key));
+        foreach(var target in tg){
+            FlightGlobals.fetch.SetVesselTarget(target);yield return null;
+            int km=target==null?150:target is CelestialBody&&((CelestialBody)target).bodyName=="Jool"?300:100;
+            Search s=new Search(v,target,km,180,1,0);
+            int j=0;
+            foreach(int dummy in s.Run())if(++j%80==0)yield return null;
+            Debug.Log("[QLO] "+s.ModeName+" "+s.TargetName+" km="+km+" arcs="+s.Tested+" candidates="+s.Validated);
+            if(s.Kind==Mode.Window && s.Body.bodyName=="Duna"){
+                Debug.Log("[QLO] wait 25 seconds before creating nodes");yield return new WaitForSeconds(25);
+            }
+            foreach(var p in s.Options){
+                string desc=s.TargetName+" "+p.Label+" wait="+(p.Depart-s.Epoch).ToString("F1")+" flight="+(p.Arrival-p.Depart).ToString("F1")+" rev="+p.Leg.Turns+" dv1="+p.First.ToString("F3")+" dv2="+p.Second.ToString("F3");
+                NodeSet ns=new NodeSet();
+                try{
+                    ns.Create(s,p);
+                    string rel="";
+                    if(s.Kind==Mode.Vessel){
+                        State actual=Search.At(solver.maneuverNodes[1].nextPatch,p.Arrival),goal=Search.At(ship.orbit,p.Arrival);
+                        rel=" gap_m="+(actual.R-goal.R).Len.ToString("F2")+" rel_mps="+(actual.V-goal.V).Len.ToString("F3");
+                    }
+                    Debug.Log("[QLO] PASS "+desc+" err_m="+ns.Error.ToString("F6")+" height_m="+ns.Height.ToString("F3")+" residual_mps="+ns.RemainingSpeed.ToString("G4")+rel+" undo="+ns.Undo());
+                }catch(Exception ex){
+                    Debug.Log("[QLO] BLOCK "+desc+" "+ex.Message+" rollback_count_remaining="+solver.maneuverNodes.Count);
+                }
+                if(solver.maneuverNodes.Count!=0)throw new Exception("node leak");
+            }
+        }
+        FlightGlobals.fetch.SetVesselTarget(null);
+        Debug.Log("[QLO] MATRIX END nodes="+solver.maneuverNodes.Count);Destroy(this);
+    }
+}
+}

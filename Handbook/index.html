@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSP 物理计算与程序接口技术手册 · 青岚飞控</title>
+<style>
+:root{--paper:#fff;--ink:#142e3d;--sub:#476174;--accent:#006c66;--rule:#d9e4e8;--light:#f2f7f8;--mint:#eaf6f2;--nav:#f7f9fa;--mono:Consolas,"Microsoft YaHei",monospace}
+*{box-sizing:border-box}
+html{scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.85 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1390px;margin:auto;display:grid;grid-template-columns:276px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;padding:29px 18px;background:var(--nav);border-right:1px solid var(--rule);overflow:auto}
+article{padding:44px clamp(24px,4vw,72px) 80px;min-width:0;overflow-wrap:anywhere}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px}a:hover{text-decoration:underline}
+nav a,.brand{display:flex;align-items:baseline;text-decoration:none;border-radius:6px;padding:9px 10px;gap:10px;color:var(--ink);font-size:14px}
+nav a[aria-current],nav a:hover{background:var(--mint);color:var(--accent)}
+.brand{font-weight:700;font-size:17px;align-items:center;letter-spacing:1px;padding:0 6px 20px}
+.brand svg{width:38px;height:35px;color:var(--accent)}
+i{font:600 .9em var(--mono);color:var(--accent);letter-spacing:.02em}
+input{border:1px solid var(--rule);border-radius:6px;width:100%;background:var(--paper);padding:12px;font:inherit;font-size:14px;color:var(--ink)}
+input:focus{outline:2px solid var(--accent)}
+small,aside p{font-size:12px;color:var(--sub)}
+aside p{margin:12px 8px}nav{margin-top:22px}aside footer{border-top:1px solid var(--rule);margin-top:18px;padding:16px 8px;font-size:13px}
+header{border-bottom:3px solid var(--ink);padding-bottom:25px}
+header small{color:var(--accent);font:700 13px var(--mono);letter-spacing:.10em}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.45;letter-spacing:-.02em;margin:12px 0 9px}
+header p{margin:0;color:var(--sub);font-size:14px}
+.jump{display:flex;flex-wrap:wrap;gap:12px 23px;margin-top:18px;font-size:14px}
+section{padding-top:34px;border-bottom:1px solid var(--rule);padding-bottom:24px}
+h2{font-size:25px;line-height:1.45;margin:0 0 20px;display:flex;gap:14px;align-items:baseline}
+h3{font-size:19px;margin:32px 0 12px;line-height:1.6}h3 a{font:600 16px var(--mono);text-decoration:none}
+p{margin:13px 0}ul,ol{padding-left:24px}li{margin:7px 0}li::marker{color:var(--accent);font-weight:bold}
+code{background:var(--light);padding:2px 4px;color:var(--ink);font: .925em/1.6 var(--mono);border-radius:3px;white-space:normal;overflow-wrap:anywhere}
+pre{background:#112d40;color:#e8f8f6;border-radius:7px;padding:17px 21px;overflow:auto;margin:16px 0}
+pre code{white-space:pre;color:inherit;background:transparent;padding:0;font-size:14px}
+.table{overflow:auto;margin:18px 0}
+table{border-spacing:0;border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.7}
+td,th{text-align:left;padding:11px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{background:var(--light);font-size:14px;white-space:nowrap;border-top:1px solid var(--rule)}
+td:first-child{min-width:112px;font-weight:500}tr:hover td{background:var(--nav)}td code{font-size:14px}
+.tip{padding:14px 18px;border-left:3px solid var(--accent);background:var(--mint);margin:17px 0}
+details{border:1px solid var(--rule);margin:8px 0;border-radius:6px}summary{cursor:pointer;padding:10px 14px;background:var(--nav);font:600 16px/1.6 var(--mono);border-radius:6px}summary small{float:right;font-weight:400}
+.sig{display:grid;grid-template-columns:66px 1fr;align-items:baseline;padding:9px 12px;border-top:1px solid var(--rule)}
+.sig code{background:transparent;padding:0;word-break:break-word}.sig span{font-size:12px;color:var(--sub)}
+details p{padding:0 14px}details pre{margin:0}
+#hits{max-height:46vh;overflow:auto}#hits button{display:block;background:none;font:inherit;font-size:13px;border:none;color:var(--ink);text-align:left;width:100%;border-bottom:1px solid var(--rule);padding:8px;cursor:pointer;overflow-wrap:anywhere}
+#hits button:hover{background:var(--mint)}#hits b{display:block;font-size:12px;color:var(--accent)}.found{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:870px){main{display:block}aside{position:static;height:auto;padding:16px}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(218px,1fr));margin-top:7px}nav a{padding:5px}aside footer{display:none}.brand{padding-bottom:10px}aside p{margin:5px}article{padding:23px 16px}h2{font-size:21px}body{font-size:15px}th{white-space:normal}.table table{min-width:575px}summary small{float:none;margin-left:12px}input{font-size:16px}}
+@media(prefers-color-scheme:dark){:root{--paper:#10202a;--nav:#132833;--ink:#e8f0f4;--sub:#aec4ca;--accent:#6ae2c7;--mint:#153937;--light:#1c3442;--rule:#36515e}}
+@media print{main{display:block}aside,.jump{display:none}article{padding:0}body{font-size:10pt}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}pre{background:white;color:black}pre code{white-space:pre-wrap}.table{overflow:visible}td,th{font-size:9pt;padding:6px}table{table-layout:fixed}th{white-space:normal}a{text-decoration:none}section{break-before:page}section:first-of-type{break-before:auto}}
+</style>
+<body id="top"><main><aside>
+<a href="#top" class="brand"><svg viewBox="0 0 42 38" aria-hidden="true"><ellipse cx="21" cy="19" rx="20" ry="9" transform="rotate(-34 21 19)" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="currentColor" d="M5 26 31 7 26 31 20 21Z"/><circle cx="8" cy="19" r="3.2" fill="currentColor"/></svg>青岚飞控</a>
+<input type="search" id="q" placeholder="搜索章节、类型或方法" aria-label="搜索手册">
+<p id="msg" aria-live="polite">按 / 搜索，Esc 清除</p><div id="hits"></div>
+<nav aria-label="章节"><a href="#s01"><i>01</i>开发决策速查</a><a href="#s02"><i>02</i>数据、坐标与执行时机</a><a href="#s03"><i>03</i>空气动力学与开裂式阻力舵</a><a href="#s04"><i>04</i>轨道传播与转移</a><a href="#s05"><i>05</i>交会与最近接近搜索</a><a href="#s06"><i>06</i>近距离导航与对接</a><a href="#s07"><i>07</i>后续开发与验收</a><a href="#s08"><i>08</i>接口签名索引</a><a href="#s09"><i>09</i>C# 示例与检查</a></nav><footer><a href="Handbook.md">Markdown 原稿</a>　<a href="API.txt">签名清单</a><p>原版物理 · KSP 1.12.5.3190<br>Windows x64　/　中文</p></footer>
+</aside><article><header>
+<small>KERBAL SPACE PROGRAM　/　1.12.5</small>
+<h1>KSP 物理计算与程序接口技术手册</h1>
+<p>工程参考版 1.2　·　261 条接口记录　·　转移与点火 25 项离线检查　·　160 km 实飞</p>
+<div class="jump"><a href="#p3-4">飞翼遥测回算</a><a href="#p4-6">轨道转移实现</a><a href="#p4-10">自动执行实飞</a><a href="#p5-3">最近点搜索</a><a href="#p6-2">对接口姿态与速度</a></div>
+</header><section id="s01"><h2><i>01</i>开发决策速查</h2><p class="tip"><strong>建议先用游戏读数建立基线，再用独立求解器寻找候选解，最后回到游戏核验。</strong> 青岚已实现飞翼控制、气动遥测、轨道转移和伴飞等待点规划。第 4.6 至 4.9 节列出转移插件接口、算法和游戏副本测试。近距进近和自动对接仍处于设计阶段。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>要解决的问题</th>
+<th>游戏能提供什么</th>
+<th>青岚需要实现什么</th>
+<th>主要失败信号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>此刻机翼和机体承受多大力</td>
+<td><code>Part</code>、<code>ModuleLiftingSurface</code> 的力和方向</td>
+<td>统一坐标、逐件投影、估计力矩</td>
+<td>合力重复计入、单位差千倍</td>
+</tr>
+<tr>
+<td>开裂舵应打开几度</td>
+<td>舵面指令、当前开度、部件气动力</td>
+<td>动压调度、响应辨识、侧滑反馈</td>
+<td>指令与实际角不一致、左右串扰</td>
+</tr>
+<tr>
+<td>未来某时刻在哪里</td>
+<td><code>Orbit</code> 在指定轨道段上的位置、速度</td>
+<td>分段选择、边界与参考系转换</td>
+<td>跨越机动节点或引力边界后轨迹失真</td>
+</tr>
+<tr>
+<td>怎样转移更省燃料</td>
+<td>天体参数、机动节点、点火前后轨道</td>
+<td>霍曼、Lambert、多圈搜索、有限推力校正</td>
+<td>抵达速度过大、点火窗口不足</td>
+</tr>
+<tr>
+<td>为什么没有最近点标志</td>
+<td>目标轨道、候选最近点、轨道段</td>
+<td>同时刻距离搜索、边界检查、误差报告</td>
+<td>漏掉第一圈、切触或两次近遇</td>
+</tr>
+<tr>
+<td>如何从交会到对接</td>
+<td>目标类型、端口位姿、刚体速度、RCS 模块</td>
+<td>速度匹配、进近走廊、制动、退避</td>
+<td>质心相对静止，端口仍在横移</td>
+</tr>
+</tbody>
+</table></div>
+<p class="tip"><strong>证据标记</strong>　“本机”来自本机程序集、配置或工程源码。“记录”来自既有 QL-01 遥测。“参考”来自外部文档或其他模组。“建议”是待实现设计。公开签名只能证明接口存在，调用顺序、单位和副作用需要另行核对。</p>
+<p class="tip"><strong>配套文件</strong>　<a href="API.txt">接口清单</a> · <a href="#ReadOnly">只读样例</a> · <a href="#MathCore">纯数学函数</a> · <a href="#Checks">数值检查</a> · <a href="Extract.ps1">重建接口清单</a> · <a href="Verify.ps1">编译与检查</a>。网页版末尾可按类型展开签名，搜索框也能查到折叠内容。</p>
+</section><section id="s02"><h2><i>02</i>数据、坐标与执行时机</h2><h3 id="p2-1"><a href="#p2-1">2.1</a>　数据从哪里来</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>入口</th>
+<th>读数和单位</th>
+<th>使用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Planetarium.GetUniversalTime()</code></td>
+<td>通用时间 UT，秒，double</td>
+<td>机动、轨道传播、交会统一用绝对 UT。不可把剩余秒数直接传入</td>
+</tr>
+<tr>
+<td><code>TimeWarp.fixedDeltaTime</code></td>
+<td>当前物理步长，秒</td>
+<td>在飞控回调中积分。暂停、跳时、切船后清空导数历史</td>
+</tr>
+<tr>
+<td><code>FlightGlobals.ActiveVessel</code>、<code>FlightGlobals.fetch.VesselTarget</code></td>
+<td>活动载具、当前 ITargetable</td>
+<td>先检查 ready、fetch 和 null。目标可能是天体、载具、对接口</td>
+</tr>
+<tr>
+<td><code>v.mainBody</code>、<code>v.orbit.referenceBody</code></td>
+<td>当前主天体、该轨道段的中心天体</td>
+<td>预报段应使用对应段的 referenceBody</td>
+</tr>
+<tr>
+<td><code>v.GetTotalMass()</code>、<code>ModuleEngines.finalThrust</code></td>
+<td>吨、千牛</td>
+<td>kN/t 的数值等于 m/s²。将推力标量相加只适用于推力方向近似平行</td>
+</tr>
+<tr>
+<td><code>v.altitude</code>、<code>v.radarAltitude</code></td>
+<td>海拔、雷达高度，米</td>
+<td>定高和地形净空分开处理。轨道半径从天体中心量起</td>
+</tr>
+<tr>
+<td><code>v.srf_velocity</code>、<code>v.obt_velocity</code></td>
+<td>速度，m/s，当前世界轴向</td>
+<td>前者相对地表，后者用于轨道运动。原版无风时地速可作整机空速近似</td>
+</tr>
+<tr>
+<td><code>v.ReferenceTransform</code>、<code>v.referenceTransformId</code></td>
+<td>当前控制点和标识</td>
+<td>切换“从这里控制”后重新标定。对接口朝向另取端口变换</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p2-2"><a href="#p2-2">2.2</a>　四套基准不可混用</h3>
+<ol>
+<li><strong>轨道原生轴</strong>。同一中心天体、同一 UT 下用 <code>getRelativePositionAtUT</code> 与 <code>getOrbitalVelocityAtUT</code> 成对计算。只做距离、点积和速度模时可以全程保留原生轴。</li>
+<li><strong>世界轴向的天体中心坐标</strong>。将上述位置和速度均作 <code>.xzy</code> 交换后可与相同轴向的方向量比较，位置原点仍是中心天体。交换两轴会改变手性，叉积和法向符号需要重算。不要对 <code>v.srf_velocity</code>、Unity Transform 或已转换的量再次交换。参考 <a href="https://github.com/MuMech/MechJeb2/blob/dev/MechJeb2/OrbitExtensions.cs">MechJeb 的坐标适配</a>。</li>
+<li><strong>QL-01 机体系</strong>。本项目选机头为控制点，用 <code>t.up</code> 表示前，<code>t.right</code> 表示右，<code>t.forward</code> 表示下。参见 <a href="../Source/FlightPanel.cs">FlightPanel.cs</a> 的 Read。换控制点后先做轴向检查。</li>
+<li><strong>目标端口系</strong>。本机 <code>ModuleDockingNode.GetFwdVector()</code> 取 <code>nodeTransform.forward</code>。进近轴取目标口向外法线。端口中心与飞船质心通常不同。Unity 世界坐标可能因浮动原点移动，跨帧保存世界位置再相减会产生伪速度。</li>
+</ol>
+<p class="tip"><strong>计算约定</strong>　轨道数学使用 double，米、秒、弧度。界面才转度。KSP 的 <code>Orbit.inclination</code>、<code>LAN</code>、<code>argumentOfPeriapsis</code> 常用度，<code>meanAnomalyAtEpoch</code>、真近点角计算用弧度。构造测试优先选择明确带坐标系的位置速度向量。零偏心率时近心点方向不唯一，零倾角时升交点不唯一，比较状态向量更可靠。</p>
+<h3 id="p2-3"><a href="#p2-3">2.3</a>　读数、预测、控制分离</h3>
+<ul>
+<li><strong>读取</strong>。在主线程复制同一物理时刻的数据，记录 UT、vessel.id、参考天体、控制点、目标 ID 和轨道段边界。飞行中的气动力读数需要 <code>loaded &amp;&amp; !packed</code> 且物理已运行。远处目标若有有效轨道，可只做轨道传播。</li>
+<li><strong>计算</strong>。耗时搜索只接收数值副本。不要把 Unity 组件、活动 Orbit、FloatCurve 或 Transform 直接交给工作线程。若调用游戏方法，在主线程分帧执行。返回结果时核对来源、时间和机动计划版本。</li>
+<li><strong>写入</strong>。现有 <code>v.OnFlyByWire += Fly</code> 只在活动载具需要时订阅，切船和卸载时对原对象解绑。姿态轴和 <code>FlightCtrlState.X/Y/Z</code> 通常在 −1 到 1 间，油门在 0 到 1。用一个控制权仲裁点，防止 SAS、人工输入和插件同时写同一轴。</li>
+<li><strong>失效</strong>。载具切换、分离、对接、读档、暂停、时间加速、目标改变及求解超时都应使旧请求失效。检查 <code>onVesselChange</code>、<code>onVesselWasModified</code>、<code>onPartCouple</code>、<code>onPartUndock</code>。有无信号和控制权限在执行前重新判断。原版飞行中 <code>FLYING</code> 的门槛不能照搬到轨道控制器。</li>
+</ul>
+</section><section id="s03"><h2><i>03</i>空气动力学与开裂式阻力舵</h2><h3 id="p3-1"><a href="#p3-1">3.1</a>　从动压到气动力</h3>
+<p>在纯空气、无风、低转速的近似下，设 ρ 为密度（kg/m³），V 为空速（m/s），S 为选定的参考面积（m²）。</p>
+<pre><code class="language-text">q_Pa = ρ V² / 2                       q_kPa = q_Pa / 1000
+L_N  = q_Pa S CL                      D_N   = q_Pa S CD
+M    = V / a                          a 为当地声速
+</code></pre>
+<p>固定密度、构型和系数时，速度加倍，动压和对应气动力变成四倍。变迎角、跨声速、舵偏、遮挡和高度变化都会破坏固定系数假设。升力诱导阻力是机翼产生升力时的代价之一。理论近似 <code>CDi = CL²/(π e AR)</code> 适用于相应有限翼模型，e 为效率因子，AR 为展弦比。原版有自己的翼面曲线，不能把该项直接叠加到游戏读数。参考 <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/Lift-to-Drag-Ratio/">NASA 升阻比</a> 和 <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/">诱导阻力</a>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>需求</th>
+<th>直接读取或调用</th>
+<th>自己处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>当前大气</td>
+<td><code>v.atmDensity</code>、<code>dynamicPressurekPa</code>、<code>mach</code>、<code>speedOfSound</code></td>
+<td>对比 <code>ReadOnly.AirNow</code> 的重算动压，记录同刻偏差</td>
+</tr>
+<tr>
+<td>预估其他高度</td>
+<td><code>body.GetPressure(h)</code>、<code>GetTemperature(h)</code>、<code>GetDensity(P,T)</code>、<code>GetSpeedOfSound(P,ρ)</code></td>
+<td>P 用 kPa，T 用 K，h 用米。单高度温度近似未覆盖所有局地温度修正</td>
+</tr>
+<tr>
+<td>翼面当前载荷</td>
+<td><code>ModuleLiftingSurface.liftForce</code>、<code>dragForce</code></td>
+<td>按部件累加，控制面也继承该类型，每个模块只计一次</td>
+</tr>
+<tr>
+<td>机体与遮挡</td>
+<td><code>part.dragVectorDir</code>、<code>dragScalar</code>、<code>DragCubes.LiftForce</code>、<code>bodyLiftScalar</code>、<code>ShieldedFromAirstream</code></td>
+<td>区分局部和世界方向，屏蔽件、货舱、整流罩及部件状态变化要更新</td>
+</tr>
+<tr>
+<td>舵角</td>
+<td><code>deploy</code>、<code>deployAngle</code>、<code>deployInvert</code>、<code>currentDeployAngle</code></td>
+<td>区分控制指令与当前展开角。核对镜像、速率和模块实际响应</td>
+</tr>
+<tr>
+<td>未来姿态下的载荷</td>
+<td><code>SetupCoefficients</code>、<code>GetLiftVector</code>、<code>GetDragVector</code></td>
+<td>局部点速度、舵偏后的几何、气动遮挡、压力单位和副作用均由调用方负责</td>
+</tr>
+</tbody>
+</table></div>
+<p class="tip"><strong>本机核对出的关键区别</strong>　<code>Part.dynamicPressurekPa</code> 是 kPa。原版普通翼面在纯空气工况下将动压乘 1000 后送给升阻力方法的 <code>Q</code> 参数，即 Pa。浸水分支还混合水动力项。<code>GetLiftVector</code> 和 <code>GetDragVector</code> 会写入模块的 <code>liftScalar</code>、<code>dragScalar</code>。<code>DragCubes.SetDrag</code> 也会更新状态。实时仪表应优先读取已有的力，离线扫角使用曲线副本或隔离试验件，避免改写正在飞行的部件。</p>
+<h3 id="p3-2"><a href="#p3-2">3.2</a>　查原版配置与调用链</h3>
+<p><a href="../../Physics.cfg">Physics.cfg</a> 的行号对应本机文件。配置曲线的 key 包含输入、输出和切线，不能只对相邻节点作线性插值就宣称复现原版。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>数据</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>129–134</td>
+<td><code>dragMultiplier=8</code>、<code>dragCubeMultiplier=0.1</code>、<code>liftMultiplier=0.036</code>、<code>liftDragMultiplier=0.015</code>、<code>bodyLiftMultiplier=18</code></td>
+<td>各自作用在不同计算环节，绝不可全部相乘充当整机 CD</td>
+</tr>
+<tr>
+<td>137–204</td>
+<td>DRAG_TIP、SURFACE、TAIL、MULTIPLIER、CD、CD_POWER、PSEUDOREYNOLDS</td>
+<td>面朝向、马赫数、阻力立方体和伪雷诺数修正</td>
+</tr>
+<tr>
+<td>205–246</td>
+<td>Default 下的 lift、liftMach、drag、dragMach</td>
+<td>迎角曲线横坐标基于正弦或法向点积。翼面马赫修正与机体修正分开</td>
+</tr>
+<tr>
+<td>249 起</td>
+<td>BodyLift 等其他曲线</td>
+<td>使用模块实际指定的曲线组，不把 Default 当作所有件的行为</td>
+</tr>
+</tbody>
+</table></div>
+<p>默认翼面在局部迎角 30° 时，输入 sin(30°)=0.5，对应升力曲线 0.9026583、阻力曲线 0.24。45° 对应约 0.5926583 和 1.7。峰值从曲线读取，不能据此断定整机失速角或舵片机械限位。</p>
+<p class="tip"><strong>原版翼面计算顺序</strong>　<code>FixedUpdate</code> 取得部件速度与压力，<code>SetupCoefficients(pointVelocity, out nVel, out liftVector, out liftDot, out absDot)</code> 生成方向和系数输入。之后调用 <code>GetLiftVector(liftVector, liftDot, absDot, Q, mach)</code> 和 <code>GetDragVector(nVel, absDot, Q, mach)</code>。三参数阻力重载会取部件当前马赫数。<code>FlightIntegrator.UpdateAerodynamics</code> 另行更新机体的阻力立方体。这里是调用关系摘要，未复刻遮挡、控制面分段或全部水动力分支。<a href="https://kspmoddinglibs.github.io/KSPDocsSite/class_module_lifting_surface.html">翼面 API 参考</a> · <a href="https://github.com/neuoy/KSPTrajectories">Trajectories 预测模型</a></p>
+<h3 id="p3-3"><a href="#p3-3">3.3</a>　整机力、力矩与舵效</h3>
+<p>青岚现用 <a href="../Source/Aerodynamics.cs">Aerodynamics.ReadForces</a> 估算当前载荷。先按 <code>−part.dragVectorDir × part.dragScalar</code> 取机体阻力（这里是向量乘标量）。无升力模块的部件另将局部体升力旋到世界系，去掉沿速度方向的分量。再加各翼面的合力，跳过已屏蔽件。以地速方向 u、当地向上方向 h 为基准：</p>
+<pre><code class="language-text">s = unit(h × u)                  n = u × s
+D = −F总 · u                     N = F总 · n               Y = F总 · s
+τ = Σ [(p施力点 − p质心) × F部件]                         单位 kN·m
+</code></pre>
+<p>接近零速或竖直飞行时 u 或 s 无法可靠归一化，输出无效标记。N 是航迹垂直面内的法向分量，机翼倾斜时不能代表全部升力。机体与翼面阻力按来源分组，和寄生、诱导阻力的物理分类不同。<code>WCoM</code>、<code>CoLOffset</code>、<code>CoPOffset</code> 不能保证给出每一种力的真实施力点。估算力矩要记录所用近似并以实测角加速度核对，不能用整机合力乘单一力臂。</p>
+<p>QL-01 的日志角度为 <code>α=atan2(v·下,v·前)</code> 和 <code>β=atan2(v·右,v·前)</code>。后者是本控制器的水平投影角，正值表示速度在机头右侧。标准三维侧滑角可用 <code>asin(clamp(v·右/|v|,−1,1))</code>。大迎角下两者不同。要预测翼尖载荷，还需用该点相对空气的速度，包含转动项 <code>ω × r</code>，并去除参考系运动。</p>
+<p><a href="../Source/SplitRudder.cs">SplitRudder.cs</a> 只识别名为 QL-01、横向距离至少 6 m、四片常规三轴均锁定的外侧舵面。它用 β、滤波后的变化率和偏航输入调度开度，按动压平方根倒数近似缩放，单片指令上限 8°。这是本机调参值。上下片相反偏转可部分抵消法向力变化，额外阻力形成偏航力矩。右侧额外 1 kN、横向臂长 7.53 m 时，单看该项约为 7.53 kN·m。</p>
+<h3 id="p3-4"><a href="#p3-4">3.4</a>　用已有飞行数据回算</h3>
+<p><a href="../Records/QL-01.csv">QL-01 遥测</a> 为历史记录，采样间隔约 0.52 s。<code>left_deg/right_deg</code> 是单片指令，<code>track_deg</code> 是地面航迹，<code>heading_deg</code> 是机头航向。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>时刻 s</th>
+<th>右 / 左舵 °</th>
+<th>机头 / 航迹 °</th>
+<th>侧滑 °</th>
+<th>阻力 kN</th>
+<th>海拔 m</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>304.37</td>
+<td>0 / 0</td>
+<td>88.48 / 88.43</td>
+<td>−0.05</td>
+<td>69.54</td>
+<td>549.0</td>
+</tr>
+<tr>
+<td>304.89</td>
+<td>3.11 / 0</td>
+<td>88.65 / 88.42</td>
+<td>−0.20</td>
+<td>72.32</td>
+<td>549.0</td>
+</tr>
+<tr>
+<td>305.41</td>
+<td>0 / 4.54</td>
+<td>89.81 / 88.44</td>
+<td>−1.33</td>
+<td>79.48</td>
+<td>549.0</td>
+</tr>
+<tr>
+<td>305.93</td>
+<td>0 / 2.38</td>
+<td>89.84 / 88.50</td>
+<td>−1.36</td>
+<td>75.98</td>
+<td>549.0</td>
+</tr>
+<tr>
+<td>308.01</td>
+<td>0 / 0</td>
+<td>88.48 / 88.51</td>
+<td>+0.03</td>
+<td>68.87</td>
+<td>548.7</td>
+</tr>
+</tbody>
+</table></div>
+<p>首行用 ρ=1.0549、V=226.56 重算 q=27.0737 kPa，记录为 27.072 kPa。两者接近。机头短暂转动约 1.36°，航迹只改变约 0.08°。这组数据支持短脉冲纠偏，无法证明持续转弯能力，也不能将整机阻力增量全部归给单片阻力舵。</p>
+<p class="tip"><strong>下一项辨识建议</strong>　在相近质量、油门和起落架条件下，按动压、马赫数和迎角分组。每组先记录中立基线，再做左右同幅短脉冲。逐物理帧保存实际角、β、角速度、力矩估算、反作用轮和 SAS 状态。用同工况差分估计舵效和延迟，验证反向纠偏。没有样本覆盖的区域禁止直接外推增益。</p>
+</section><section id="s04"><h2><i>04</i>轨道传播与转移</h2><h3 id="p4-1"><a href="#p4-1">4.1</a>　先选轨道段，再求位置速度</h3>
+<p>原版把轨迹拆成若干段，在一段内用一个中心天体描述飞行。机动节点、引力作用范围（SOI）切换都会改变后续段。<code>v.orbit</code> 是当前轨道，单独延长它可能错过下一次机动或遭遇。<a href="https://ksp-kos.github.io/KOS/structures/orbits/orbit.html">kOS 的轨道段说明</a> · <a href="https://kspmoddinglibs.github.io/KSPDocsSite/class_orbit.html">Orbit 接口</a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法或字段</th>
+<th>直接用途</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solver.FindPatchContainingUT(ut)</code></td>
+<td>在当前飞行计划中选择轨道段</td>
+<td>核对 <code>activePatch</code>、<code>StartUT</code>、<code>EndUT</code>、<code>referenceBody</code> 和机动计划。无段时报告覆盖不足</td>
+</tr>
+<tr>
+<td><code>o.getRelativePositionAtUT(ut)</code>、<code>o.getOrbitalVelocityAtUT(ut)</code></td>
+<td>段内同一 UT 的相对位置与惯性速度</td>
+<td>原生轴，位置相对中心天体。不同参考天体不能直接相减</td>
+</tr>
+<tr>
+<td><code>o.GetOrbitalStateVectorsAtUT(ut,out r,out v)</code></td>
+<td>一次得到状态向量，另有 Orbit.State 重载</td>
+<td>注意 out 参数，不能把 double 返回值当成距离。换接口前与上述成对查询比对</td>
+</tr>
+<tr>
+<td><code>o.GetRadiusAtUT(ut)</code>、<code>o.TrueAnomalyAtUT(ut)</code></td>
+<td>半径和真近点角</td>
+<td>半径含天体半径。高偏心率段不要只按等时间隔粗采样</td>
+</tr>
+<tr>
+<td><code>new Orbit(o)</code>、<code>copy.UpdateFromStateVectors(r,v,body,ut)</code></td>
+<td>根据假设点火后的状态构造独立转移段</td>
+<td>使用原生轴和天体相对状态。不要在活动载具轨道上试算，不依赖复制的下一段</td>
+</tr>
+<tr>
+<td><code>body.gravParameter</code>、<code>Radius</code>、<code>atmosphereDepth</code>、<code>sphereOfInfluence</code></td>
+<td>μ、表面基准半径、大气厚度、引力范围半径</td>
+<td>每次读取当前天体参数。数值有效性和无穷远边界单独处理</td>
+</tr>
+</tbody>
+</table></div>
+<p class="tip"><strong>推荐流程</strong>　把本船和目标的轨道段起止时间取并集，用相邻时刻分割搜索窗。每个子窗内固定两条轨道及参考系。边界同时检查前后段，机动时刻允许速度跳变。对最终无界段显式给出搜索终点。绝不把 NaN、过期段或未知覆盖当作零距离。</p>
+<p>不同天体之间先找共同祖先。在同一 UT、相同轴向下逐层累加各子天体相对父天体的位置与速度。转换到新中心时同时减去该天体的位置和速度。避免拿当前 <code>body.position</code> 代替未来 UT 的天体位置。在日心系再转换到行星系后，用正反向变换的残差检验结果。</p>
+<h3 id="p4-2"><a href="#p4-2">4.2</a>　先做一条有解析答案的基线</h3>
+<p class="tip"><strong>适用范围</strong>　同一中心、共面、同向、圆轨道、瞬时两次点火。霍曼转移给出基线，未涵盖倾角、目标提前量以外的复杂约束。r₁、r₂ 是轨道半径，正向速度沿顺行方向。参考 <a href="https://orbital-mechanics.space/orbital-maneuvers/hohmann-transfer/">霍曼转移</a> 与 <a href="https://orbital-mechanics.space/interplanetary-maneuvers/interplanetary-transfer-phasing/">转移相位</a>。</p>
+<pre><code class="language-text">a = (r₁ + r₂)/2
+Δv₁ = √(μ/r₁) [√(r₂/a) − 1]
+Δv₂ = √(μ/r₂) [1 − √(r₁/a)]
+T = π √(a³/μ)
+φ = π − T √(μ/r₂³)                     出发时目标相对本船的超前角，按 2π 归一
+成本 = |Δv₁| + |Δv₂|
+</code></pre>
+<p class="tip"><strong>可复算例</strong>　取测试常数 μ=3.5316×10¹² m³/s²、R=600000 m，海拔 80 km → 120 km。输入半径分别为 680000 m、720000 m。得到顺行 32.3269 m/s，滑行 979.064 s，再顺行 31.8682 m/s，总计约 64.1951 m/s。出发时目标应领先约 7.4477°。仅改变轨道高度不需要目标相位。向内转移时两次变轨的有符号量均为负。</p>
+<p>若当前相位为 φ₀，定义 nᵢ=√(μ/rᵢ³)，解 <code>φ₀+(n₂−n₁)t=φ+2πk</code>，取最小非负 t。平均运动几乎相等时，等待时间对误差异常敏感。同圆同速且相位不符，应先设计调相轨道。两轨道面夹角由法向点积得到，不能只相减倾角。共同交点、速度大小相同且仅改方向时，<code>Δv=2v sin(Δi/2)</code>。一般情况直接算 <code>|v后−v前|</code>。在较低速度处变轨通常更省，须同时满足交点和到达时刻。<a href="https://orbital-mechanics.space/orbital-maneuvers/plane-change-maneuvers/">变轨平面计算</a></p>
+<h3 id="p4-3"><a href="#p4-3">4.3</a>　Lambert 与跨天体转移</h3>
+<p class="tip"><strong>自行实现</strong>　原版可提供两端状态、天体参数和机动节点。未在本次筛选的公开接口中找到可直接完成整个任务的 Lambert 搜索器。建议把单次边值求解与外层日期搜索拆开。参考 <a href="https://arxiv.org/abs/1403.2705">Izzo 论文</a> 及 <a href="https://github.com/MuMech/MechJeb2/blob/dev/MechJeb2/OrbitalManeuverCalculator.cs">MechJeb 变轨计算</a>。</p>
+<ol>
+<li>取出发 UT t₀ 与到达 UT t₁，要求 t₁&gt;t₀。把本船出发状态 (r₀,v₀) 与目标到达状态 (r₁,v₁) 转入同一中心惯性系。</li>
+<li>用 r₀、r₁、飞行时间和 μ 求出转移速度 w₀、w₁。枚举可行的顺逆行、转移弧、多圈数与分支，去重。近共线和接近 180° 时用指定轨道法向消除歧义。时间不足的多圈分支应返回无解。</li>
+<li>交会任务计算 <code>Δv出=w₀−v₀</code>、<code>Δv到=v₁−w₁</code>。飞掠任务保留到达相对速度，不默认把它当制动消耗。先剔除碰撞、危险近心点、超燃料或超推力解，再输出低 Δv、短时间和折中方案。</li>
+<li>从 r₀、w₀ 独立正向传播到 t₁，报告位置、速度残差和收敛原因。先用粗时间网格定候选区，再细化多个局部极小值。时间预算耗尽时返回“只覆盖了部分窗口”。</li>
+<li>跨天体引力边界时按各自天体分段。行星间先做共同主星下的转移，计算两端相对行星的超额速度 v∞。再从停泊轨道求离轨、SOI 穿越、到达近心点和捕获。行星公转速度差不能直接填入停泊轨道节点。用原版新段回算到达高度，迭代修正出发 UT 和三轴 Δv。</li>
+</ol>
+<p class="tip"><strong>量级检查</strong>　给定离轨天体的 μ、双曲超额速率 v∞、近心半径 rₚ，双曲线近心速率为 <code>√(v∞²+2μ/rₚ)</code>。若原来处于同半径圆轨道且恰能同向切向点火，可减去 <code>√(μ/rₚ)</code> 估算离轨 Δv。存在偏角时须求矢量差，有限 SOI 与有限推力还要再次修正。</p>
+<h3 id="p4-4"><a href="#p4-4">4.4</a>　从世界轴向 Δv 到机动节点</h3>
+<p><code>ManeuverNode.DeltaV</code> 的三个分量使用节点基底。参考 <a href="https://github.com/MuMech/MechJeb2/blob/dev/MechJeb2/OrbitExtensions.cs#L419-L422">MechJeb 转换函数</a> 与 <a href="https://github.com/MuMech/MechJeb2/blob/dev/MechJeb2/VesselExtensions.cs#L228-L255">节点写入流程</a>。<a href="#ReadOnly">ReadOnly.NodeComponents</a> 仅计算分量。给定点火前轨道、世界轴向 Δv 和点火时刻，用以下定义避免符号歧义：</p>
+<pre><code class="language-text">r = orbit.getRelativePositionAtUT(ut).xzy
+p = unit(orbit.getOrbitalVelocityAtUT(ut).xzy)
+x = unit(r − p (p·r))                  垂直于顺行方向的向外分量
+y = unit(orbit.GetOrbitNormal().xzy)    采用上述适配器的节点符号
+node = (Δv·x, Δv·y, Δv·p)
+</code></pre>
+<p>在椭圆轨道的普通位置，速度不一定垂直于地心半径。直接把径向单位向量塞进基底会串轴。输入已按世界轴向提供时不要再次交换。</p>
+<p class="tip"><strong>会修改游戏</strong>　预览阶段只输出计划。用户执行阶段再获取 <code>v.patchedConicSolver</code>，复核 UT、权限、目标及上游节点。使用 <code>AddManeuverNode(ut)</code> 新建节点，经 <code>OnGizmoUpdated(nodeDV,ut)</code> 提交，按需要 <code>UpdateFlightPlan()</code>。等新轨道段有效后，用 <code>node.GetBurnVector(点火前轨道)</code> 和 <code>node.nextPatch</code> 检查方向、大小及到达状态。若失败，仅调用 <code>RemoveManeuverNode(本次节点)</code> 回滚本次创建项。不要清除其他节点或在预测循环里反复写节点。添加节点本身不会点火。</p>
+<p class="tip"><strong>验证门槛</strong>　在隔离存档对三个节点轴分别做正负单位脉冲，比较回读与预期方向。再在远离拱点的偏心轨道重复。节点上游存在另一机动时必须取对应的点火前段。插件已在径向速度约 −11.11 m/s 的偏心轨道上完成六向单位脉冲回读，见<a href="../Records/NodeGuards.log">保护测试</a>。</p>
+<h3 id="p4-5"><a href="#p4-5">4.5</a>　长时间点火与误差预算</h3>
+<p>先用 <code>a≈T有效/m</code> 估算点火时间。T有效 为各发动机沿目标方向的推力投影，不能用全船总推力标量替代。恒定比冲 Isp 和推力条件下，<code>ve=Isp·9.80665</code>，<code>m末=m初 exp(−|Δv|/ve)</code>，<code>t燃=(m初−m末)ve/T</code>。T 与 m 分别用 kN 和 t 时单位相容。实际推力还受油门、点火延迟、压力、进气、资源和分级影响。</p>
+<p>若点火期间姿态、引力或质量明显变化，采用分段积分。无大气单中心基本模型为 <code>dr/dt=v</code>、<code>dv/dt=−μr/|r|³+T向量/m</code>、<code>dm/dt=−T标量/ve</code>。多个比冲时逐台求质量流率。按推力开关、关机、SOI、触地和大气边界分段重启积分。点火中点对准节点只作初猜，优化开机时刻、时长和推力方向，使进入下一段后的轨道误差满足任务要求。</p>
+<h3 id="p4-6"><a href="#p4-6">4.6</a>　青岚转移插件的实现</h3>
+<p class="tip"><strong>在游戏里使用</strong>　进入飞行场景，Alt+F8 或地图左侧「青岚转移」打开面板。详见<a href="../Transfer.md">操作说明</a>。可预览圆化、同中心伴飞、子天体捕获、同级天体转移。选择「校验并创建双节点」后才访问原版节点写入接口。跨天体多圈按钮会提示额外的零推力点。可手动点火，或按第 4.10 节启用自动执行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>可直接调用的游戏接口</th>
+<th>本项目实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td><code>FlightGlobals.ActiveVessel</code>、<code>FlightGlobals.fetch.VesselTarget</code>、<code>Planetarium.GetUniversalTime()</code></td>
+<td><a href="../Source/OrbitPanel.cs">OrbitPanel.cs</a> 按帧推进枚举器，目标或本船变化后使计划失效</td>
+</tr>
+<tr>
+<td>预报</td>
+<td><code>Orbit.getRelativePositionAtUT</code>、<code>getOrbitalVelocityAtUT</code>、<code>UpdateFromStateVectors</code></td>
+<td><a href="../Source/TransferSearch.cs">TransferSearch.cs</a> 选时、分支筛选、实际经过的拱点检查、相位间隔和目标捕获</td>
+</tr>
+<tr>
+<td>数值</td>
+<td>天体 <code>gravParameter</code>、<code>Radius</code>、<code>atmosphereDepth</code>、<code>sphereOfInfluence</code></td>
+<td><a href="../Source/TransferMath.cs">TransferMath.cs</a> 切向变轨、Lambert、燃烧时长和圆轨道标称成本</td>
+</tr>
+<tr>
+<td>跨引力边界</td>
+<td><code>Orbit</code> 传播本地段和天体中心段</td>
+<td><a href="../Source/Ejection.cs">Ejection.cs</a> 停泊轨道离轨、有限 SOI 出口匹配、重算抵达瞄准点</td>
+</tr>
+<tr>
+<td>提交</td>
+<td><code>AddManeuverNode</code>、<code>DeltaV</code>、<code>UpdateFlightPlan</code>、<code>nextPatch</code>、<code>RemoveSelf</code></td>
+<td><a href="../Source/TransferNodes.cs">TransferNodes.cs</a> 坐标投影、回读、按对象身份撤销，失败回滚</td>
+</tr>
+</tbody>
+</table></div>
+<p class="tip"><strong>统一约定</strong>　插件使用 Orbit 原生轴、米、秒、m/s 和绝对 UT。第 4.4 节使用世界轴，位置、速度、法线和 Δv 同时置换坐标后点积不变。不要只置换其中一项。转移弧由同一中心坐标系两端定义。跨 SOI 时，在同一个 UT 加减天体的中心位置和公转速度。只对独立构造的 Orbit 试算，未对活动轨道调用状态写入。</p>
+<p class="tip"><strong>调用顺序</strong>　下列类型除数学核心外为插件程序集内部实现。<code>Search</code> 是一次性对象，目标传 null 表示按高度变轨。第二个参数为实际选中的游戏目标时由层级关系判断模式。构造与枚举必须在 Unity 主线程进行。</p>
+<pre><code class="language-csharp">var s = new QingLan.Transfers.Search(vessel, target, 100, 180, 1, 0);
+var steps = s.Run().GetEnumerator();
+// 每帧在预算内推进 MoveNext，返回 false 后读取 s.Options。
+// 用户确认后由同一个 NodeSet 负责 Create(s, chosen) 和 Undo()。
+</code></pre>
+<h3 id="p4-7"><a href="#p4-7">4.7</a>　大转角、多圈与转移窗口</h3>
+<p>本机问题可拆成三个独立环节。几何接近共线会使转移平面不稳定，固定时间采样可能漏掉窄窗口，游戏的可视轨道段也可能尚未覆盖遭遇时刻。最后一项在 Eve 试验中可复现。任一现象都不足以断定原版存在固定的曲率上限。</p>
+<ol>
+<li><strong>指定时刻求弧。</strong> 参考 <a href="https://arxiv.org/abs/1403.2705">Izzo 的 Lambert 参数化</a>。令 a、b 为两端半径，u、v 为对应单位向量，c 为弦长，s=(a+b+c)/2。采用 λ=±√(ab)‖u+v‖/(2s) 避免接近反向时计算 1−c/s 的消减误差。近 180° 时用出发轨道法线确定平面。同向且共线的退化输入跳过，尝试邻近时间。这里的 a、b 只在本公式中表示半径。</li>
+<li><strong>寻找全部允许分支。</strong> 正反两个角方向分别求解。无额外圈数时沿单调时间函数求根。多圈时先二分找到最小飞行时间，再分左右支二分求根。接近抛物线极限时改用级数。最多额外两圈，同一组端点和时长最多返回 10 个分支。只把弧上实际到达的拱点计入高度约束。</li>
+<li><strong>搜索出发时间和航程。</strong> 参考 <a href="https://github.com/TriggerAu/TransferWindowPlanner">Transfer Window Planner</a> 与 <a href="https://github.com/alexmoon/ksp">Alex Moon 的窗口工具</a>。自动范围参考会合周期 1/|1/P₁−1/P₂|。最多搜索 16 个本船周期，行星间自动范围最多 5 个出发天体周期。手动可设 1、3、12 个周期。以半椭圆时间 H 为尺度，航程范围为 0.16H 至 (1.9+2M)H，M 为允许额外圈数。网格后局部细化 15 轮。</li>
+<li><strong>排序和复核。</strong> 分数为两次 Δv 总量加 w·v圆·(到达 UT−最早出发 UT)/(H+窗口长度)，w 分别取 0、0.18、0.85。先按理想端点成本选种子，再精化真实停泊轨道与捕获。窄窗口若无法匹配，分别扰动出发时间和航程，试 ±0.2%、±0.8%、±2% 的相应尺度。行星间仍无解则保留估算，禁止写入。排序是有限搜索偏好，精化后可能变序。</li>
+<li><strong>时间边界。</strong> 未激活的目标可能具有 INITIAL、EndUT=0、无下一段的组合。此时以当前轨道作二体外推。FINAL 的结束时间也可能只表示显示范围。若已声明切换或机动，则不得在该段跨边界外推。未载入目标未来的其他操作无法事先保证。</li>
+</ol>
+<h3 id="p4-8"><a href="#p4-8">4.8</a>　停泊轨道、逃逸与捕获</h3>
+<p class="tip"><strong>先粗算</strong>　两端各减去对应天体的公转速度，获得所需的相对速度。按圆形停泊轨道估算 Δv = √(2μ/r+v∞²) − √(μ/r)。出发半径初取停泊轨道半长轴。这一标量忽略轨道面、相位和有限 SOI，不能直接用作节点顺行量。见<a href="https://orbital-mechanics.space/the-orbit-equation/hyperbolic-trajectories/">双曲线速度关系</a>。</p>
+<p class="tip"><strong>再匹配实际出口</strong>　取出发径向单位向量 x，渐近速度方向 d，u=|v∞|，c=x·d，s=|x×d|。令 y=(d−cx)/s。由偏心率向量关系得到初始横向速度 vₜ=(us+√(u²s²+4μ(1−c)/r))/2，径向速度 vᵣ=uc+μs/(rvₜ)。出发速度为 xvᵣ+yvₜ。跳过退化方向与不安全的内向弧。在附近一个停泊周期内取样并细化，选择实际点火量较小的时刻。</p>
+<p>把本地双曲线传播到 |r|=SOI 的出口。叠加出发天体状态，从这个位置重新解共同中心下的 Lambert 弧。以所需速度与实际出口速度之差修正渐近矢量，联合到达瞄准点最多迭代 42 次。提交行星间节点前固定出发 UT，基于最新停泊轨道再做一次匹配。</p>
+<p class="tip"><strong>到达瞄准</strong>　沿入射速度与目标轨道法线的叉积方向偏移目标点，以 b≈√(rₚ²+2μrₚ/v∞²) 初始化搜索尺度。尝试两侧瞄准，二分找到进入目标 SOI 的时刻，减去目标状态。由 h=|r×v|、ε=|v|²/2−μ/|r|、e=√(1+2εh²/μ²) 求 rₚ=h²/[μ(1+e)]。用<a href="https://orbital-mechanics.space/time-since-periapsis-and-keplers-equation/hyperbolic-trajectories/">双曲开普勒时间关系</a>求抵达近地点时刻。仅接受有效入射双曲段。对实际轨道段再次求 r·v=0，从该点速度改为切向圆速度。</p>
+<p class="tip"><strong>原版分段</strong>　Eve 案例中，原版的日心 FINAL 段只显示约一圈，预计遭遇在该段起点后约 1.54 圈。在跨天体多圈方案中，若目标仍在下一圈且当前段标为 FINAL，则按剩余时长分段加入零脉冲节点，数量不超过方案额外圈数。在副本中原版随即给出 ENCOUNTER。若出现其他天体遭遇、轨道段不足或验证失败，撤回本次新增节点。此方法只延长原版预报，不会消除传播和操纵误差。</p>
+<h3 id="p4-9"><a href="#p4-9">4.9</a>　隔离副本验证与限制</h3>
+<p class="tip"><strong>记录</strong>　KSP 1.12.5.3190，存档副本，大型空间站初始半长轴约 1,022,331 m，偏心率约 0.00726。以同一载具比较 10 个任务，每个任务 3 个方案。每次创建、读回并撤销节点，最终节点数为零。详情见<a href="../Records/Transfers.log">本轮日志</a>、<a href="../Records/NodeGuards.log">保护测试</a>及<a href="../Records/TransferBaseline.log">较早的一轮</a>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>选定方案或条件</th>
+<th>原版回读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kerbin 降至 150 km</td>
+<td>远地点出发，145.033 + 164.322 m/s</td>
+<td>圆化海拔 150000.000 m</td>
+</tr>
+<tr>
+<td>j20 中继卫星</td>
+<td>额外 1 圈，205.912 + 288.441 m/s</td>
+<td>相距约 1000 m，惯性相对速度 3.338 m/s</td>
+</tr>
+<tr>
+<td>Mun、Minmus</td>
+<td>捕获 100 km</td>
+<td>各 3 个方案通过</td>
+</tr>
+<tr>
+<td>Duna</td>
+<td>等待 25 秒再提交，100 km</td>
+<td>3 个方案的高度误差 1.693、1.396、1.972 m</td>
+</tr>
+<tr>
+<td>Eve</td>
+<td>省燃料方案，日心额外 1 圈</td>
+<td>有 1 个零推力点，100 km 捕获误差 0.116 m</td>
+</tr>
+<tr>
+<td>Moho、Dres、Eeloo、Jool</td>
+<td>Jool 300 km，其他 100 km</td>
+<td>各 3 个方案通过</td>
+</tr>
+</tbody>
+</table></div>
+<p>日志里 <code>err_m</code> 是同中心终点与计划位置的距离，跨天体则为捕获高度绝对误差。<code>residual_mps</code> 对比预定终点速度，<code>rel_mps</code> 才是相对真实目标的速度。30 项中最大 <code>err_m</code> 为 1.971707 m。当前提交门限为同中心 50 m、捕获高度 500 m、节点速度回读 0.05 m/s。门限是项目设定，非原版保证。转移预览不包含全过程避碰、有限推力和后续自主修正。没有实飞这 30 条轨迹，也未人工逐项验证鼠标和键盘交互。</p>
+<p><a href="../Tests/TransferChecks.cs">17 项转移检查</a>以独立通用变量传播器复核返回弧的终点，参考 <a href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/prop2b_c.html">JPL 两体传播</a>及 <a href="https://github.com/poliastro/poliastro/blob/main/tests/test_iod.py">poliastro 的公开数值例题</a>。在游戏根目录运行 <code>./QingLan/Build.ps1</code> 编译插件并执行飞翼和转移检查。测试驱动以文本保留，未编入发布 DLL。参考公开公式、公开样例和接口用法独立编写，未打包第三方模组实现。</p>
+<h3 id="p4-10"><a href="#p4-10">4.10</a>　有限推力、自动点火与修正</h3>
+<p class="tip"><strong>实飞记录</strong>　<a href="../Records/Flight160.html">交互式飞行报告</a> · <a href="../Records/Flight160.csv">1,426 条遥测</a> · <a href="../Records/Flight160.log">点火与中止日志</a> · <a href="../Records/FlightPanel.log">面板接通检查</a> · <a href="../Records/PostFlightNodes.log">实飞后 29 个节点方案回读</a>。</p>
+<p class="tip"><strong>地面发射与弹射窗口</strong>　见<a href="../Flyby/README.md">联合窗口计算器</a>和<a href="../Flyby/Research.md">飞掠方法及论文</a>。独立工具通过上升耗时、惯性转角、发射场自转和停泊轨道相位求起飞时间。当前仅规划与分段预报，未接入自动执行器。</p>
+<p class="tip"><strong>杜纳星实飞</strong>　<a href="../Records/DunaFlight.md">北斗1号星际转移记录</a>覆盖 Kerbin、太阳和 Duna 三个引力范围。出发前加满原装油箱，目标 100 km。离开 Kerbin 后预报近点高 1,047.20 m，中途修正后预报高 0.036 m。捕获制动实际关机后近点低 1.94 m、远点高 1.86 m。一圈后最大偏差约 1.94 m。</p>
+<p class="tip"><strong>坎月转移实飞</strong>　<a href="../Records/MunFlight.md">北斗1号跨天体报告</a>记录了从 Kerbin 高轨出发至 Mun 30 km 圆轨道的完整飞行。前两次运行分别在微小修正求解、进入目标引力范围时中止。修正后飞控完成了出发、中途修正和坎月捕获。原版在进入目标天体引力范围时会清空天体目标。本次仅在出发节点已执行、阶段为捕获且中心天体与任务目标一致时接受空目标。关机后近远点相对目标分别偏差 −0.095 m 和 +1.133 m。</p>
+<p class="tip"><strong>中轴火箭对照</strong>　<a href="../Records/Precision.md">北斗1号实飞及遥测</a>记录了 140 km 圆化试验。同一出发时刻，近远点最大绝对高度误差由 2.778 m 降至 0.112 m。出发时刻推迟半个物理步后复测为 0.116 m。这两次出发峰值推力均为 60 kN，圆化峰值约 5.804 kN。结果仅适用于本次同中心试验。</p>
+<p class="tip"><strong>早期偏心构型试飞</strong>　在隔离副本使用 j20 中继卫星。最初满推试烧触发偏航保护，随后测得推力线偏离重心约 0.13 m。按剩余控制力矩限推后，先试烧至约 120 km 和 140 km 远地点。完整任务从 82.67 × 139.99 km 起飞，使用游戏实际发动机、姿控和资源消耗，滑行用原版时间加速。轨道由物理演化得到，未直接写入实际状态矢量。首段指令持续 41.50 s，中途修正计划量 0.03863 m/s，制动指令持续 58.90 s。修正使到达时刻的预报位置偏差从 26.682 m 降至 0.882 m。关机后 160 km 圆轨道近远点高度分别偏差 −3.334 m、+1.373 m。</p>
+<ol>
+<li><a href="../Source/FiniteBurn.cs">有限推力积分</a> 用加速度加权的时间重心初始化提前量。令 x=Δv/ve，τ=m₀ve/T，提前量为 τ[1−(1−exp(−x))/x]。采用 48 步四阶 Runge–Kutta 积分，最多迭代 9 次，对准终端速度并校正沿推力方向的位置误差。横向残差另行报告。对于时长不超过 0.02 s 且 Δv 不超过 0.1 m/s 的微小点火，若预测位置误差小于 1 mm，允许跳过对时间偏移量的收敛要求，速度误差仍须小于 0.00001 m/s。该处理避免用极小的速度增量去除数值舍入误差而放大时间偏差。真空、恒定推力上限、单级、点火弧局部角尺度不超过 0.65 rad。参见<a href="https://orbital-mechanics.space/propulsion/ideal-rocket-equation/">火箭方程</a>。</li>
+<li><a href="../Source/BurnControl.cs">姿态与油门</a> 用反作用轮估算可用角加速度，根据方向偏差和角速度控制三个轴。<a href="../Source/PrecisionGuidance.cs">精细控制</a> 用各推力点相对质心的合力矩估算配平所需的轮组扭矩，占用比例上限为 68%。规划时再给力矩估计留 5% 裕量。轴对称火箭在出发段可用到玩家设定的全部推力。全程执行的末次圆化按初始加速度 2 m/s² 尝试放缓，额外节流最多把预计时长拉到 30 秒。原本更长的燃烧仍按可用推力执行。伴飞匹配和单节点不使用这一额外限制。点火首帧按覆盖时长给油，最后约 12 秒预测关机速度，用小角度修正横向残差。圆化时依据预测位置求当地圆轨道速度。每个物理步按当时加速度计算，最多给出剩余轴向 Δv 的 55%，轴向需求不超过 0.000025 m/s 时关机。该阈值只控制关机时机，实际速度矢量误差和近远点误差由遥测另行评估。切换物理参考系时，按 Planetarium.right 的变化旋转缓存向量。低轨试验中固定 UT 位置读数在 3 秒内旋转约 595 m，不做该处理会误判偏差。</li>
+<li><a href="../Source/OrbitExecutor.cs">执行流程</a> 支持单节点和全程。全程在转移段约 48% 处重解抵达同一瞄准点的 Lambert 弧，选择速度改变量最小的可行分支。所需修正小于 0.00010 m/s 或预报位置偏差小于 0.10 m 时跳过该次点火。超过 min(40, max(2, 0.12·首段 Δv)) m/s 则中止。圆化按实际到达速度和半径重算。自动加速默认关闭。执行流程参考 <a href="https://github.com/MuMech/MechJeb2/blob/dev/MechJeb2/MechJebModuleNodeExecutor.cs">MechJeb Node Executor</a>。</li>
+<li><a href="../Source/ExecutionPanel.cs">执行面板</a> 明确区分原版首节点和青岚整组节点。首次加油时，整组节点移出原版规划器，执行状态只存在内存。切船、改目标、中途读档后请重新规划。单节点测试另做 2 m/s 顺行点火，速度残差 0.00147 m/s，远地点误差 −2.08 m。中止测试验证了油门归零、质量未变、万向节恢复、节点保留。</li>
+<li><a href="../Tests/BurnChecks.cs">独立数值检查</a> 对照高分辨率积分，检查质量流量、点火重心、微小脉冲、三种方向与幅度、拒绝无推力和超长点火。补偿无法消除所有横向位置偏差。自动执行已在单机环境验证同中心升轨、Kerbin 至 Mun 和 Kerbin 至 Duna 的捕获。未手工测试键鼠交互、联机或多级点火。</li>
+</ol>
+</section><section id="s05"><h2><i>05</i>交会与最近接近搜索</h2><h3 id="p5-1"><a href="#p5-1">5.1</a>　诊断“轨道弯得太厉害，算不出交会”</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>可观察现象</th>
+<th>先核对</th>
+<th>可执行的改进</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>图上没有接近标志</td>
+<td>当前目标类型、标记开关、是否同中心</td>
+<td>直接打印双船同刻距离曲线，与地图标志对照</td>
+</tr>
+<tr>
+<td>路径在第几段后消失</td>
+<td>预测段上限、下游节点、EndUT</td>
+<td>标明最后可信 UT。段数上限不等于预测圈数</td>
+</tr>
+<tr>
+<td>近心点或高速飞掠漏检</td>
+<td>采样间隔是否大于遭遇持续时间</td>
+<td>近心点、SOI 附近和高速段加密，括住极值后精求</td>
+</tr>
+<tr>
+<td>两轨道画面相交但两船错过</td>
+<td>到达时间、相位、法向差</td>
+<td>做时间域搜索，比较到达相对速度</td>
+</tr>
+<tr>
+<td>遭遇在连续帧闪烁</td>
+<td>候选根排序、SOI 切触、上游节点变化</td>
+<td>保存多个候选和残差，对显示做迟滞，物理状态按实际穿越更新</td>
+</tr>
+</tbody>
+</table></div>
+<p>本机 <a href="../../settings.cfg">settings.cfg</a> 第 43、44、50 行分别是 <code>CONIC_PATCH_LIMIT=3</code>、<code>ALWAYS_SHOW_TARGET_APPROACH_MARKERS=False</code> 和 <code>LEGACY_ORBIT_TARGETING=False</code>。这些设置能帮助复现实验，不能据此断言某次缺失一定由显示、曲率或求根精度导致。没有修改设置。</p>
+<h3 id="p5-2"><a href="#p5-2">5.2</a>　原版提供的候选与委托</h3>
+<p>本机 <code>PatchedConics</code> 的遭遇检查涉及径向范围、<code>Orbit.FindClosestPoints</code>、<code>PatchedConics.GetClosestApproach</code>、<code>Orbit.SolveClosestApproach</code>、<code>PatchedConics.EncountersBody</code> 与 <code>Orbit.SolveSOI</code>。这些名称中有可替换的静态委托字段，完整的 <code>Invoke</code> 参数见接口清单。<code>ref UT</code>、迭代计数和输出轨道可能被写回。不得将这组天体遭遇逻辑直接当作两艘飞船的自动交会程序。</p>
+<ul>
+<li><strong>几何最近距离 MOID</strong> 允许两条轨道取不同相位，适合作为候选或排除条件。若两条轨道完全重合且两船相差半圈，MOID 为零，两船却不会靠等待相遇。</li>
+<li><strong>同时刻最近距离 TCA</strong> 固定同一 UT，决定两船真正的接近时刻。计算结果需要同时给出距离与相对速度。</li>
+<li><strong>进入 SOI</strong> 需要求解与天体距离等于边界半径的时刻。最近距离小于半径，且起点在外时，应向前回找入口，再向后找出口。擦边相切不能仅凭符号变化识别。</li>
+</ul>
+<p><a href="https://github.com/lamont-granquist/PatchedConicFixes">PatchedConicFixes 的实现说明和已知限制</a> 讨论了多候选、根区间和几乎同轨的退化情形。项目提供的是社区改进方案。本机未安装该模组。建议先并列比较结果，不全局替换委托。</p>
+<h3 id="p5-3"><a href="#p5-3">5.3</a>　时间域搜索的可实现步骤</h3>
+<p>定义 <code>Δr=r目标−r本船</code>，<code>Δv=v目标−v本船</code>，都处于同一 UT、相同惯性轴向、同一原点。令 <code>D²=Δr·Δr</code>，则 <code>g(t)=Δr·Δv=½ dD²/dt</code>。g 从负变正代表由接近转为远离。</p>
+<ol>
+<li>为每个共同有效轨道段设置有限搜索窗，把窗首、窗尾、机动两侧和轨道段交界都加入候选。遇到不同中心先转换或返回“不支持该段”。</li>
+<li>初扫使用局部时间尺度，例如 <code>|r|/|v|</code>、<code>√(|r|³/μ)</code> 和 <code>|Δr|/|Δv|</code> 的一小部分。零速项跳过，设最小、最大步长和调用预算。额外采样近心点，并在三点距离出现谷底、符号含糊或步长过宽时二分细化。启发式采样可能漏根。</li>
+<li>每个负到正的独立区间交给 <code>ReadOnly.ClosestInBracket</code>。它调用 <code>MathCore.RefineMinimum</code> 做二分。端点恰好为根、全程等距、多根区间、无效值和超限由外层处理。返回 false 表示本区间未得到可靠解。</li>
+<li>对窄谷或近平坦区间补做 D² 的有界最小化。SOI 另取 <code>F(t)=D²−Rsoi²</code>，在每个极小值两侧找边界根。若接近相切，输出不确定度。不能把最小距离时刻当成入界时刻。</li>
+<li>结果按 UT 去重，同时保留首次可达、最小距离、最低相对速度三类候选。将最大扫描步长减半重新计算。候选数量或排序改变时降低置信等级。时间误差按 <code>ε位置/max(|Δv|,速度下限)</code> 估量，再结合加速度和模型误差设置上限。</li>
+</ol>
+<pre><code class="language-csharp">// a、b 是同一中心、已选定的两个有效轨道段。lo、hi 只夹住一个极小值。
+double ut, metres, metresPerSecond;
+bool solved = ReadOnly.ClosestInBracket(a,b,lo,hi,0.01,
+    out ut,out metres,out metresPerSecond);
+</code></pre>
+<p class="tip"><strong>独立校核</strong>　普通滑行段优先由 KSP 传播。近抛物线和高偏心率可另实现通用变量法，比较位置、速度、比机械能和角动量守恒。不要用固定小步长积分替代所有二体弧。参考 <a href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/prop2b_c.html">JPL 的二体传播接口</a>。</p>
+<h3 id="p5-4"><a href="#p5-4">5.4</a>　从最近点到可制动交会</h3>
+<p>先消除必要的轨道面差异或与抬升、降轨合并。落后时降低调相轨道可缩短周期。领先时提高轨道可延长周期。低轨方案要检验大气、地形、下一次近心点和剩余燃料。选择会合窗口后将转移终点放在目标外的等待点，计算到达速度匹配所需的 Δv，提前制动。即使距离很小，制动余量不足也应判为飞掠。</p>
+<p>远程显示可用目标 RTN 基底。在统一的右手数学系里取 <code>R=unit(r)</code>、<code>N=unit(r×v)</code>、<code>T=N×R</code>。以目标为原点时，相对位置改用本船减目标。旋转坐标中的相对速度需先扣除 <code>ω框架×Δr</code> 再投影。二体 RTN 的角速度为 <code>(r×v)/|r|²</code>。近圆、小间距、短时可用线性相对运动近似。偏心轨道或长时交会优先传播两条真实轨道。<a href="https://orbital-mechanics.space/reference/relative-motion/">相对运动参考</a> · <a href="https://github.com/MuMech/MechJeb2/blob/dev/MechJeb2/MechJebModuleRendezvousAutopilot.cs">MechJeb 交会流程</a></p>
+</section><section id="s06"><h2><i>06</i>近距离导航与对接</h2><h3 id="p6-1"><a href="#p6-1">6.1</a>　先确认对接对象</h3>
+<p><code>FlightGlobals.fetch.VesselTarget</code> 返回 <code>ITargetable</code>。检查它能否转换为 <code>ModuleDockingNode</code>。若只选了飞船，允许交会与速度匹配，禁止猜测最终对接口。本船也要显式选口，特别是空间站有多个口或组合件有多个模块时。<code>GetReferenceTransformPart()</code> 可辅助查找，不能独自确认具体端口。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>要读的量</th>
+<th>入口</th>
+<th>陷阱</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>所属载具、质心轨道</td>
+<td><code>GetVessel()</code>、<code>GetOrbit()</code></td>
+<td>两口属于同船时禁止继续追踪。目标为天体时切换任务</td>
+</tr>
+<tr>
+<td>口面位置、法线</td>
+<td><code>nodeTransform.position</code>、<code>GetFwdVector()</code></td>
+<td>使用对接口本身，不要把驾驶舱的 up 当作口面法线</td>
+</tr>
+<tr>
+<td>兼容性</td>
+<td><code>nodeType</code>、<code>gendered</code>、<code>genderFemale</code>、<code>snapRotation</code>、<code>snapOffset</code></td>
+<td>还有遮盖、部署、占用、锁定和模组限制。字段预筛不能保证成功</td>
+</tr>
+<tr>
+<td>捕获状态</td>
+<td><code>acquireRange</code>、<code>captureRange</code>、<code>state</code>、<code>IsDisabled</code>、<code>otherNode</code></td>
+<td>读取各口配置，不把某个固定距离或单一状态字符串当作成功判据</td>
+</tr>
+<tr>
+<td>部件速度</td>
+<td><code>part.rb.GetPointVelocity(世界坐标点)</code></td>
+<td>需双方均加载、未打包、非运动学刚体。已包含该刚体的转动贡献</td>
+</tr>
+<tr>
+<td>推进能力</td>
+<td><code>ModuleRCS</code> 的 <code>thrusterTransforms</code>、<code>thrusterPower</code>、<code>useZaxis</code>、<code>enableX/Y/Z</code>、<code>rcsEnabled</code></td>
+<td><code>ModuleRCSFX</code> 继承 ModuleRCS。检查资源、轴开关和推力限制，实际减速度靠脉冲测量</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://kspmoddinglibs.github.io/KSPDocsSite/class_module_docking_node.html">对接口 API</a> · <a href="https://docs.unity3d.com/2019.4/Documentation/ScriptReference/Rigidbody.GetPointVelocity.html">Unity GetPointVelocity</a> · <a href="https://github.com/MuMech/MechJeb2/blob/dev/MechJeb2/MechJebModuleDockingAutopilot.cs">MechJeb 对接控制流程</a></p>
+<h3 id="p6-2"><a href="#p6-2">6.2</a>　端口误差与闭合速度</h3>
+<p>以下使用<strong>本船口 A 减目标口 B</strong>。n 为 B 的向外单位法线，f 为 A 的向外单位法线，d 为端口位置差。两口相向时 f≈−n。适用于两个端口均处于同一个局部物理场景，目标端口固定在其刚体上。</p>
+<pre><code class="language-text">d  = pA − pB                         z = d·n                 正值位于目标口前方
+e⊥ = d − z n                         横向偏差 = |e⊥|
+u  = vA点 − vB点 − ωB × d            目标口随动系中的相对速度，仍按世界轴向表达
+vc = −u·n                            正值表示靠近
+u⊥ = u − (u·n)n                      横向速度
+θ  = acos(clamp(f·(−n),−1,1))       口面法线夹角
+</code></pre>
+<p><code>ReadOnly.PortErrors</code> 演示 z、横向偏差、vc 和角度的获取。<code>GetPointVelocity</code> 之后不要重复加本口的 <code>ω×r</code>。上式中的 <code>−ωB×d</code> 来自目标坐标架自身转动。若使用可转动机械臂，端口方向可能相对部件运动，应由端口姿态差分校核角速度。世界原点重定位或时间跳变时清空差分历史。</p>
+<p class="tip"><strong>符号自检</strong>　取 n=(0,0,1)，d=(0.3,0.4,10)，u=(0,0,−0.2)，f=−n。应得到 z=10 m、横偏 0.5 m、接近速度 +0.2 m/s、夹角 0°。如果 d 与 n 点积为负，应先绕出目标结构，再从前方接近。即使 θ=0，滚转键位也可能错位。需要绕 n 比较双方基准轴在口面上的有符号角，并处理允许的对称角。</p>
+<h3 id="p6-3"><a href="#p6-3">6.3</a>　制动与控制分配</h3>
+<p>测量正负三轴的<strong>可用</strong>加速度，按质量、资源和姿态更新。把喷口朝向换算为作用在飞船上的力，先用正负短脉冲与实测速度变化核对。不要假设 <code>FlightCtrlState.X/Y/Z</code> 与目标口坐标逐项同号。若只写入上述三轴，喷口分配仍由游戏完成。存在明显平移与旋转耦合时，可通过实测建立输入到线加速度、角加速度的响应矩阵，再做带饱和限制的解算。</p>
+<p>设 c=max(0,vc)，可用反向制动加速度下界 a&gt;0，控制总延迟 τ，保留距离 b。假设延迟期间闭合速度不变，之后可保持这一减速度。</p>
+<pre><code class="language-text">d停 = c τ + c²/(2a) + b
+c限 = √[(a τ)² + 2a max(0,z−b)] − a τ
+</code></pre>
+<p>例如 c=1 m/s、a=0.25 m/s²、τ=0.4 s、b=1 m，至少需 3.4 m。若只剩 3 m，应立刻制动。该式只覆盖轴向匀减速，目标继续加速、喷口被遮挡或姿态控制抢占资源时要重新估计。b 是当前等待点的余量，进入捕获前另按端口几何重设。无反推能力时不可继续自动推进。</p>
+<h3 id="p6-4"><a href="#p6-4">6.4</a>　建议的控制状态机</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>控制目标</th>
+<th>进入下一步前的检查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>远程交会</td>
+<td>共同中心与目标身份正确，抵达等待点</td>
+<td>制动资源充足，接近预测有解</td>
+</tr>
+<tr>
+<td>速度匹配</td>
+<td>消除大部分质心相对速度</td>
+<td>双方进入物理加载范围，位置速度连续</td>
+</tr>
+<tr>
+<td>选择端口</td>
+<td>确认双方端口、兼容性与空闲状态</td>
+<td>两口有效，轴向方向通过符号自检</td>
+</tr>
+<tr>
+<td>外侧等待</td>
+<td>在目标口前方建立等待点</td>
+<td>进近通道不穿越目标船体、太阳翼或机械臂</td>
+</tr>
+<tr>
+<td>对准</td>
+<td>压低横向、角度、滚转和相对角速度误差</td>
+<td>误差连续多帧在门限内，制动距离有余量</td>
+</tr>
+<tr>
+<td>轴向接近</td>
+<td>按剩余距离限制速度，横向超限就停止推进</td>
+<td>捕获状态变化或进入退避条件</td>
+</tr>
+<tr>
+<td>捕获与确认</td>
+<td>释放推进轴，避免与磁吸争抢控制</td>
+<td>事件后重新查询两口与新载具的关系，确认真实连接</td>
+</tr>
+<tr>
+<td>中止</td>
+<td>人工接管、权限丢失、目标切换、时间跳变或推力不足</td>
+<td>解除写入。仅在控制有效且退路确认无障碍时自动后退</td>
+</tr>
+</tbody>
+</table></div>
+<p>门限应按口径、船体包围体、相对角速度和实测制动时间标定。磁吸距离不是安全等待距离。使用 <code>GameEvents.onPartCouple</code> 过滤目标零件，结合 <code>otherNode</code> 与载具合并状态确认成功。释放输入时只停止本模块对相应轴的写入，不抹掉飞行员的当帧输入。</p>
+</section><section id="s07"><h2><i>07</i>后续开发与验收</h2><h3 id="p7-1"><a href="#p7-1">7.1</a>　建议的模块边界</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>可独立交付的模块</th>
+<th>输入 → 输出</th>
+<th>通过条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>只读遥测与坐标检查</td>
+<td>UT、源对象 → 带坐标标记的数值快照</td>
+<td>切船、换控制点、读档后无旧对象残留</td>
+</tr>
+<tr>
+<td>2</td>
+<td>轨道段与近遇搜索</td>
+<td>两份轨道计划、时间窗 → 最近点列表</td>
+<td>首次、最近、最低相对速度分别可查，漏段明确标注</td>
+</tr>
+<tr>
+<td>3</td>
+<td>转移预览</td>
+<td>起点、终点、约束 → 两端 Δv 与残差</td>
+<td>通过霍曼基线、倾角和近抛物线测试，再接节点写入</td>
+</tr>
+<tr>
+<td>4</td>
+<td>对接仪表</td>
+<td>两口状态 → 偏差、速度、制动距离</td>
+<td>轴向符号和旋转目标用例通过，仍保持只读</td>
+</tr>
+<tr>
+<td>5</td>
+<td>受控执行</td>
+<td>核准计划、载具能力 → 舵、油门或 RCS</td>
+<td>可随时中断，资源不足不推进，目标变化立即失效</td>
+</tr>
+<tr>
+<td>并行</td>
+<td>飞翼舵效辨识</td>
+<td>逐帧实际角与受力 → 增益表和可信范围</td>
+<td>左右响应、不同动压和起落架状态分开验证</td>
+</tr>
+</tbody>
+</table></div>
+<p>建议每条求解结果保留生成 UT、适用起止 UT、参考天体、坐标约定、源载具与目标标识、候选分支、残差、迭代数、状态和退出原因。明确区分“无可行方案”“输入无效”“超出预测范围”“预算用尽”“未收敛”。上一次的有效方案不能作为本次失败后的默认执行指令。</p>
+<h3 id="p7-2"><a href="#p7-2">7.2</a>　回归用例与现状</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>用例</th>
+<th>验收依据</th>
+<th>本次状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本机程序集引用</td>
+<td><a href="#ReadOnly">ReadOnly.cs</a> 的四个方法按真实类型、方法和引用编译</td>
+<td>已编译，未在游戏调用</td>
+</tr>
+<tr>
+<td>数学检查</td>
+<td>变轨量、时间和相位、降轨符号、动压、直线飞掠、拒绝极大值/平坦/无效/端点、制动与零制动力</td>
+<td><a href="#Checks">11 项检查</a> 离线通过</td>
+</tr>
+<tr>
+<td>QL-01 短脉冲</td>
+<td>机头与航迹分离、左右舵反馈、时刻对齐</td>
+<td>复核了历史 CSV，未新试飞</td>
+</tr>
+<tr>
+<td>同轨半圈、轨道相交不同步</td>
+<td>全程等距或无实际近遇，不能误报为可对接</td>
+<td>待仿真</td>
+</tr>
+<tr>
+<td>偏心轨道、擦过 SOI、同窗多极小</td>
+<td>加密后候选收敛，边界无丢失或重复</td>
+<td>待与 KSP 对照</td>
+</tr>
+<tr>
+<td>节点方向、跨中心转移、长点火</td>
+<td>读回点火向量，报告末端误差，保留原节点</td>
+<td>六向与 30 个节点方案已验证。另有同中心实飞记录，见第 4.10 节</td>
+</tr>
+<tr>
+<td>静止口、旋转目标、错侧接近、RCS 失效</td>
+<td>端口误差正确，禁止危险推进</td>
+<td>待游戏验证</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p7-3"><a href="#p7-3">7.3</a>　复查方法与来源</h3>
+<p>在游戏根目录使用 PowerShell 7。<code>Extract.ps1</code> 仅读取程序集元数据并刷新本目录 API.txt。<code>Verify.ps1</code> 调用本机 .NET Framework 编译器，以临时目录编译样例并运行纯数学检查。二者均不安装插件，不访问存档。网页版内嵌了本次接口和代码快照，若修改了 Markdown、API.txt 或样例，可用 Python 与 markdown-it-py 重建。</p>
+<pre><code class="language-powershell">./QingLan/Handbook/Extract.ps1
+./QingLan/Handbook/Verify.ps1
+python ./QingLan/Handbook/render.py
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>材料</th>
+<th>核对内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../KSP_x64_Data/Managed/Assembly-CSharp.dll">Assembly-CSharp.dll</a></td>
+<td>本机公开签名、委托类型和部分调用点。SHA-256 前 16 位 <code>D9E42483F25EE80A</code></td>
+</tr>
+<tr>
+<td><a href="../../Physics.cfg">Physics.cfg</a></td>
+<td>本机气动倍率、迎角和马赫曲线。SHA-256 前 16 位 <code>6FFA24974CBB2077</code></td>
+</tr>
+<tr>
+<td><a href="../README.md">青岚说明</a>、<a href="../Records/QL-01.csv">QL-01 CSV</a>、<a href="../Source/">插件源码</a></td>
+<td>识别条件、历史试飞状态、控制限制与实际计算</td>
+</tr>
+<tr>
+<td><a href="https://kspmoddinglibs.github.io/KSPDocsSite/">KSP API 索引</a> · <a href="https://kspmoddinglibs.github.io/KSPDocsSite/class_patched_conics.html">PatchedConics</a> · <a href="https://kspmoddinglibs.github.io/KSPDocsSite/class_patched_conic_solver.html">PatchedConicSolver</a></td>
+<td>查类和成员。文档与本机不一致时核对本机类型和运行行为</td>
+</tr>
+<tr>
+<td><a href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/prop2b_c.html">JPL</a> · <a href="https://arxiv.org/abs/1403.2705">Lambert</a> · <a href="https://github.com/MuMech/MechJeb2">MechJeb</a> · <a href="https://github.com/lamont-granquist/PatchedConicFixes">PatchedConicFixes</a></td>
+<td>数学与实现参考。社区模组的行为不代表未安装该模组时的行为</td>
+</tr>
+</tbody>
+</table></div>
+<p>本册针对当前 KSP 1 环境。未验证 FAR、Principia、LunaMultiplayer 联机同步或其他替换物理模型的组合。切换版本时重建清单，并复核单位、轴向、委托和控制回调顺序。示例用于后续开发，放在 Handbook 下，不参与青岚现有插件的日常构建。</p>
+</section><section id="s08"><h2><i>08</i>接口签名索引</h2><p>从本机程序集选取 20 个类型、261 条成员及委托调用签名。名称区分大小写。清单展示声明类型自己的精选成员，未展开基类成员、泛型约束和可选参数默认值。静态委托字段与其 Invoke 签名分列。</p><p><a href="API.txt">纯文本清单</a>　<a href="Extract.ps1">提取脚本</a></p><details id="api-CelestialBody"><summary>CelestialBody<small>12 条</small></summary><div class="sig"><span>字段</span><code>double Radius</code></div><div class="sig"><span>字段</span><code>double gravParameter</code></div><div class="sig"><span>字段</span><code>double sphereOfInfluence</code></div><div class="sig"><span>字段</span><code>double atmosphereDepth</code></div><div class="sig"><span>属性</span><code>Vector3d position { get; set; }</code></div><div class="sig"><span>属性</span><code>Orbit orbit { get; }</code></div><div class="sig"><span>方法</span><code>double GetPressure(double altitude)</code></div><div class="sig"><span>方法</span><code>double GetTemperature(double altitude)</code></div><div class="sig"><span>方法</span><code>double GetDensity(double pressure, double temperature)</code></div><div class="sig"><span>方法</span><code>double GetSpeedOfSound(double pressure, double density)</code></div><div class="sig"><span>方法</span><code>Vector3d getRFrmVel(Vector3d worldPos)</code></div><div class="sig"><span>方法</span><code>Vector3d GetWorldSurfacePosition(double lat, double lon, double alt)</code></div></details><details id="api-DragCubeList"><summary>DragCubeList<small>9 条</small></summary><div class="sig"><span>属性</span><code>float AreaDrag { get; }</code></div><div class="sig"><span>属性</span><code>float Area { get; }</code></div><div class="sig"><span>属性</span><code>Vector3 LiftForce { get; }</code></div><div class="sig"><span>属性</span><code>float DragCoeff { get; }</code></div><div class="sig"><span>属性</span><code>Vector3 DragVector { get; }</code></div><div class="sig"><span>方法</span><code>void SetDragWeights()</code></div><div class="sig"><span>方法</span><code>void SetDrag(Vector3 vector, float machNumber)</code></div><div class="sig"><span>方法</span><code>float GetCubeAreaDir(Vector3 dir, float[] areas)</code></div><div class="sig"><span>方法</span><code>float GetCubeAreaDir(Vector3 dir)</code></div></details><details id="api-FlightCtrlState"><summary>FlightCtrlState<small>10 条</small></summary><div class="sig"><span>字段</span><code>float mainThrottle</code></div><div class="sig"><span>字段</span><code>float roll</code></div><div class="sig"><span>字段</span><code>float yaw</code></div><div class="sig"><span>字段</span><code>float pitch</code></div><div class="sig"><span>字段</span><code>float rollTrim</code></div><div class="sig"><span>字段</span><code>float yawTrim</code></div><div class="sig"><span>字段</span><code>float pitchTrim</code></div><div class="sig"><span>字段</span><code>float X</code></div><div class="sig"><span>字段</span><code>float Y</code></div><div class="sig"><span>字段</span><code>float Z</code></div></details><details id="api-FlightGlobals"><summary>FlightGlobals<small>14 条</small></summary><div class="sig"><span>字段</span><code>static bool ready</code></div><div class="sig"><span>字段</span><code>static Vector3d ship_tgtVelocity</code></div><div class="sig"><span>属性</span><code>static FlightGlobals fetch { get; }</code></div><div class="sig"><span>属性</span><code>static Vessel ActiveVessel { get; }</code></div><div class="sig"><span>属性</span><code>ITargetable VesselTarget { get; }</code></div><div class="sig"><span>方法</span><code>void SetVesselTarget(ITargetable tgt, bool overrideInputLock /* optional */)</code></div><div class="sig"><span>方法</span><code>static Vector3d getGeeForceAtPosition(Vector3d pos)</code></div><div class="sig"><span>方法</span><code>static Vector3d getGeeForceAtPosition(Vector3d pos, CelestialBody mainBody)</code></div><div class="sig"><span>方法</span><code>static double getStaticPressure(double altitude, CelestialBody body /* optional */)</code></div><div class="sig"><span>方法</span><code>static double getStaticPressure(Vector3d position)</code></div><div class="sig"><span>方法</span><code>static double getStaticPressure(Vector3d position, CelestialBody body)</code></div><div class="sig"><span>方法</span><code>static double getStaticPressure()</code></div><div class="sig"><span>方法</span><code>static double getAtmDensity(double pressure, double temperature, CelestialBody body /* optional */)</code></div><div class="sig"><span>方法</span><code>static CelestialBody GetHomeBody()</code></div></details><details id="api-GameEvents"><summary>GameEvents<small>9 条</small></summary><div class="sig"><span>字段</span><code>static EventData&lt;Vessel&gt; onVesselDestroy</code></div><div class="sig"><span>字段</span><code>static EventData&lt;Vessel&gt; onVesselChange</code></div><div class="sig"><span>字段</span><code>static EventData&lt;Vessel&gt; onVesselLoaded</code></div><div class="sig"><span>字段</span><code>static EventData&lt;Vessel&gt; onVesselUnloaded</code></div><div class="sig"><span>字段</span><code>static EventData&lt;Vessel&gt; onVesselWasModified</code></div><div class="sig"><span>字段</span><code>static EventData&lt;GameScenes&gt; onGameSceneLoadRequested</code></div><div class="sig"><span>字段</span><code>static EventData&lt;Part&gt; onPartUndock</code></div><div class="sig"><span>字段</span><code>static EventData&lt;GameEvents.FromToAction&lt;Part,Part&gt;&gt; onPartCouple</code></div><div class="sig"><span>字段</span><code>static EventData&lt;uint,uint&gt; onVesselDocking</code></div></details><details id="api-ITargetable"><summary>ITargetable<small>11 条</small></summary><div class="sig"><span>方法</span><code>Transform GetTransform()</code></div><div class="sig"><span>方法</span><code>Vector3 GetObtVelocity()</code></div><div class="sig"><span>方法</span><code>Vector3 GetSrfVelocity()</code></div><div class="sig"><span>方法</span><code>Vector3 GetFwdVector()</code></div><div class="sig"><span>方法</span><code>Vessel GetVessel()</code></div><div class="sig"><span>方法</span><code>string GetName()</code></div><div class="sig"><span>方法</span><code>string GetDisplayName()</code></div><div class="sig"><span>方法</span><code>Orbit GetOrbit()</code></div><div class="sig"><span>方法</span><code>OrbitDriver GetOrbitDriver()</code></div><div class="sig"><span>方法</span><code>VesselTargetModes GetTargetingMode()</code></div><div class="sig"><span>方法</span><code>bool GetActiveTargetable()</code></div></details><details id="api-ManeuverNode"><summary>ManeuverNode<small>7 条</small></summary><div class="sig"><span>字段</span><code>double UT</code></div><div class="sig"><span>字段</span><code>Vector3d DeltaV</code></div><div class="sig"><span>字段</span><code>Orbit patch</code></div><div class="sig"><span>字段</span><code>Orbit nextPatch</code></div><div class="sig"><span>方法</span><code>void OnGizmoUpdated(Vector3d dV, double ut)</code></div><div class="sig"><span>方法</span><code>void RemoveSelf()</code></div><div class="sig"><span>方法</span><code>Vector3d GetBurnVector(Orbit currentOrbit)</code></div></details><details id="api-ModuleControlSurface"><summary>ModuleControlSurface<small>12 条</small></summary><div class="sig"><span>字段</span><code>float ctrlSurfaceRange</code></div><div class="sig"><span>字段</span><code>bool mirrorDeploy</code></div><div class="sig"><span>字段</span><code>bool ignorePitch</code></div><div class="sig"><span>字段</span><code>bool ignoreYaw</code></div><div class="sig"><span>字段</span><code>bool ignoreRoll</code></div><div class="sig"><span>字段</span><code>bool deploy</code></div><div class="sig"><span>字段</span><code>bool deployInvert</code></div><div class="sig"><span>字段</span><code>float deployAngle</code></div><div class="sig"><span>字段</span><code>float authorityLimiter</code></div><div class="sig"><span>字段</span><code>float angleOfAttack</code></div><div class="sig"><span>属性</span><code>float currentDeployAngle { get; }</code></div><div class="sig"><span>方法</span><code>Vector3 GetPotentialLift(bool positiveDeflection)</code></div></details><details id="api-ModuleDockingNode"><summary>ModuleDockingNode<small>19 条</small></summary><div class="sig"><span>字段</span><code>string nodeTransformName</code></div><div class="sig"><span>字段</span><code>float acquireRange</code></div><div class="sig"><span>字段</span><code>float captureRange</code></div><div class="sig"><span>字段</span><code>string referenceAttachNode</code></div><div class="sig"><span>字段</span><code>string nodeType</code></div><div class="sig"><span>字段</span><code>bool gendered</code></div><div class="sig"><span>字段</span><code>bool genderFemale</code></div><div class="sig"><span>字段</span><code>bool snapRotation</code></div><div class="sig"><span>字段</span><code>float snapOffset</code></div><div class="sig"><span>字段</span><code>string state</code></div><div class="sig"><span>字段</span><code>Transform nodeTransform</code></div><div class="sig"><span>字段</span><code>uint dockedPartUId</code></div><div class="sig"><span>字段</span><code>ModuleDockingNode otherNode</code></div><div class="sig"><span>属性</span><code>bool IsDisabled { get; }</code></div><div class="sig"><span>方法</span><code>Transform GetTransform()</code></div><div class="sig"><span>方法</span><code>Vector3 GetObtVelocity()</code></div><div class="sig"><span>方法</span><code>Vector3 GetFwdVector()</code></div><div class="sig"><span>方法</span><code>Vessel GetVessel()</code></div><div class="sig"><span>方法</span><code>Orbit GetOrbit()</code></div></details><details id="api-ModuleEngines"><summary>ModuleEngines<small>8 条</small></summary><div class="sig"><span>字段</span><code>List&lt;Transform&gt; thrustTransforms</code></div><div class="sig"><span>字段</span><code>List&lt;float&gt; thrustTransformMultipliers</code></div><div class="sig"><span>字段</span><code>float finalThrust</code></div><div class="sig"><span>字段</span><code>float realIsp</code></div><div class="sig"><span>字段</span><code>bool flameout</code></div><div class="sig"><span>字段</span><code>bool EngineIgnited</code></div><div class="sig"><span>字段</span><code>float thrustPercentage</code></div><div class="sig"><span>方法</span><code>float GetMaxThrust()</code></div></details><details id="api-ModuleLiftingSurface"><summary>ModuleLiftingSurface<small>15 条</small></summary><div class="sig"><span>字段</span><code>float deflectionLiftCoeff</code></div><div class="sig"><span>字段</span><code>FloatCurve liftCurve</code></div><div class="sig"><span>字段</span><code>FloatCurve liftMachCurve</code></div><div class="sig"><span>字段</span><code>bool useInternalDragModel</code></div><div class="sig"><span>字段</span><code>FloatCurve dragCurve</code></div><div class="sig"><span>字段</span><code>FloatCurve dragMachCurve</code></div><div class="sig"><span>字段</span><code>Vector3 liftForce</code></div><div class="sig"><span>字段</span><code>Vector3 dragForce</code></div><div class="sig"><span>字段</span><code>float liftScalar</code></div><div class="sig"><span>字段</span><code>float dragScalar</code></div><div class="sig"><span>字段</span><code>float liftDot</code></div><div class="sig"><span>方法</span><code>void SetupCoefficients(Vector3 pointVelocity, out Vector3 nVel, out Vector3 liftVector, out float liftDot, out float absDot)</code></div><div class="sig"><span>方法</span><code>Vector3 GetLiftVector(Vector3 liftVector, float liftDot, float absDot, double Q, float mach)</code></div><div class="sig"><span>方法</span><code>Vector3 GetDragVector(Vector3 nVel, float absDot, double Q)</code></div><div class="sig"><span>方法</span><code>Vector3 GetDragVector(Vector3 nVel, float absDot, double Q, float mach)</code></div></details><details id="api-ModuleRCS"><summary>ModuleRCS<small>12 条</small></summary><div class="sig"><span>字段</span><code>List&lt;Transform&gt; thrusterTransforms</code></div><div class="sig"><span>字段</span><code>bool useZaxis</code></div><div class="sig"><span>字段</span><code>float thrusterPower</code></div><div class="sig"><span>字段</span><code>bool rcsEnabled</code></div><div class="sig"><span>字段</span><code>float thrustPercentage</code></div><div class="sig"><span>字段</span><code>bool enableYaw</code></div><div class="sig"><span>字段</span><code>bool enablePitch</code></div><div class="sig"><span>字段</span><code>bool enableRoll</code></div><div class="sig"><span>字段</span><code>bool enableX</code></div><div class="sig"><span>字段</span><code>bool enableY</code></div><div class="sig"><span>字段</span><code>bool enableZ</code></div><div class="sig"><span>字段</span><code>float realISP</code></div></details><details id="api-ModuleRCSFX"><summary>ModuleRCSFX<small>1 条</small></summary><div class="sig"><span>方法</span><code>string GetModuleDisplayName()</code></div></details><details id="api-Orbit"><summary>Orbit<small>36 条</small></summary><div class="sig"><span>字段</span><code>CelestialBody referenceBody</code></div><div class="sig"><span>字段</span><code>double inclination</code></div><div class="sig"><span>字段</span><code>double eccentricity</code></div><div class="sig"><span>字段</span><code>double semiMajorAxis</code></div><div class="sig"><span>字段</span><code>double LAN</code></div><div class="sig"><span>字段</span><code>double argumentOfPeriapsis</code></div><div class="sig"><span>字段</span><code>double epoch</code></div><div class="sig"><span>字段</span><code>double meanAnomalyAtEpoch</code></div><div class="sig"><span>字段</span><code>double period</code></div><div class="sig"><span>字段</span><code>static Orbit.FindClosestPointsDelegate FindClosestPoints</code></div><div class="sig"><span>字段</span><code>static Orbit.SolveClosestApproachDelegate SolveClosestApproach</code></div><div class="sig"><span>字段</span><code>static Orbit.SolveSOI_Delegate SolveSOI</code></div><div class="sig"><span>字段</span><code>double StartUT</code></div><div class="sig"><span>字段</span><code>double EndUT</code></div><div class="sig"><span>字段</span><code>bool activePatch</code></div><div class="sig"><span>字段</span><code>Orbit.PatchTransitionType patchEndTransition</code></div><div class="sig"><span>字段</span><code>Orbit nextPatch</code></div><div class="sig"><span>属性</span><code>double PeA { get; }</code></div><div class="sig"><span>属性</span><code>double ApA { get; }</code></div><div class="sig"><span>方法</span><code>Orbit()</code></div><div class="sig"><span>方法</span><code>Orbit(double inc, double e, double sma, double lan, double argPe, double mEp, double t, CelestialBody body)</code></div><div class="sig"><span>方法</span><code>Orbit(Orbit orbit)</code></div><div class="sig"><span>方法</span><code>void UpdateFromStateVectors(Vector3d pos, Vector3d vel, CelestialBody refBody, double UT)</code></div><div class="sig"><span>方法</span><code>double GetUTforTrueAnomaly(double tA, double wrapAfterSeconds)</code></div><div class="sig"><span>方法</span><code>Vector3d getPositionAtUT(double UT)</code></div><div class="sig"><span>方法</span><code>Vector3d getRelativePositionAtUT(double UT)</code></div><div class="sig"><span>方法</span><code>Vector3d getOrbitalVelocityAtUT(double UT)</code></div><div class="sig"><span>方法</span><code>Vector3d GetOrbitNormal()</code></div><div class="sig"><span>方法</span><code>double GetRadiusAtUT(double time)</code></div><div class="sig"><span>方法</span><code>double TrueAnomalyAtUT(double UT)</code></div><div class="sig"><span>方法</span><code>double GetOrbitalStateVectorsAtUT(double UT, out Vector3d pos, out Vector3d vel)</code></div><div class="sig"><span>方法</span><code>double GetOrbitalStateVectorsAtUT(double UT, out Orbit.State state)</code></div><div class="sig"><span>方法</span><code>double GetOrbitalCurvatureAtTrueAnomaly(double ta)</code></div><div class="sig"><span>委托签名</span><code>int FindClosestPoints.Invoke(Orbit p, Orbit s, ref double CD, ref double CCD, ref double FFp, ref double FFs, ref double SFp, ref double SFs, double epsilon, int maxIterations, ref int iterationCount)</code></div><div class="sig"><span>委托签名</span><code>double SolveClosestApproach.Invoke(Orbit p, Orbit s, ref double UT, double dT, double threshold, double MinUT, double MaxUT, double epsilon, int maxIterations, ref int iterationCount)</code></div><div class="sig"><span>委托签名</span><code>bool SolveSOI.Invoke(Orbit p, Orbit s, ref double UT, double dT, double Rsoi, double MinUT, double MaxUT, double epsilon, int maxIterations, ref int iterationCount)</code></div></details><details id="api-Part"><summary>Part<small>17 条</small></summary><div class="sig"><span>字段</span><code>uint persistentId</code></div><div class="sig"><span>字段</span><code>Vector3 CoMOffset</code></div><div class="sig"><span>字段</span><code>Vector3 CoPOffset</code></div><div class="sig"><span>字段</span><code>Vector3 CoLOffset</code></div><div class="sig"><span>字段</span><code>Rigidbody rb</code></div><div class="sig"><span>字段</span><code>double dynamicPressurekPa</code></div><div class="sig"><span>字段</span><code>double atmDensity</code></div><div class="sig"><span>字段</span><code>Vector3 dragVectorDir</code></div><div class="sig"><span>字段</span><code>float dragScalar</code></div><div class="sig"><span>字段</span><code>double machNumber</code></div><div class="sig"><span>字段</span><code>bool hasLiftModule</code></div><div class="sig"><span>字段</span><code>float bodyLiftScalar</code></div><div class="sig"><span>属性</span><code>Vector3 WCoM { get; }</code></div><div class="sig"><span>属性</span><code>Rigidbody Rigidbody { get; }</code></div><div class="sig"><span>属性</span><code>DragCubeList DragCubes { get; }</code></div><div class="sig"><span>属性</span><code>bool ShieldedFromAirstream { get; set; }</code></div><div class="sig"><span>方法</span><code>T FindModuleImplementing&lt;T&gt;()</code></div></details><details id="api-PatchedConics"><summary>PatchedConics<small>8 条</small></summary><div class="sig"><span>字段</span><code>static PatchedConics.GetClosestApproachDelegate GetClosestApproach</code></div><div class="sig"><span>字段</span><code>static PatchedConics.EncountersBodyDelegate EncountersBody</code></div><div class="sig"><span>字段</span><code>static PatchedConics.CheckEncounterDelegate CheckEncounter</code></div><div class="sig"><span>字段</span><code>static PatchedConics.CalculatePatchDelegate CalculatePatch</code></div><div class="sig"><span>委托签名</span><code>double GetClosestApproach.Invoke(Orbit p, Orbit s, double startEpoch, double dT, PatchedConics.SolverParameters pars)</code></div><div class="sig"><span>委托签名</span><code>bool EncountersBody.Invoke(Orbit p, Orbit s, Orbit nextPatch, OrbitDriver sec, double startEpoch, PatchedConics.SolverParameters pars)</code></div><div class="sig"><span>委托签名</span><code>bool CheckEncounter.Invoke(Orbit p, Orbit nextPatch, double startEpoch, OrbitDriver sec, CelestialBody targetBody, PatchedConics.SolverParameters pars, bool logErrors /* optional */)</code></div><div class="sig"><span>委托签名</span><code>bool CalculatePatch.Invoke(Orbit p, Orbit nextPatch, double startEpoch, PatchedConics.SolverParameters pars, CelestialBody targetBody)</code></div></details><details id="api-PatchedConicSolver"><summary>PatchedConicSolver<small>7 条</small></summary><div class="sig"><span>字段</span><code>List&lt;Orbit&gt; patches</code></div><div class="sig"><span>字段</span><code>List&lt;ManeuverNode&gt; maneuverNodes</code></div><div class="sig"><span>字段</span><code>int patchesAhead</code></div><div class="sig"><span>方法</span><code>void UpdateFlightPlan()</code></div><div class="sig"><span>方法</span><code>Orbit FindPatchContainingUT(double UT)</code></div><div class="sig"><span>方法</span><code>ManeuverNode AddManeuverNode(double UT)</code></div><div class="sig"><span>方法</span><code>void RemoveManeuverNode(ManeuverNode node)</code></div></details><details id="api-Planetarium"><summary>Planetarium<small>1 条</small></summary><div class="sig"><span>方法</span><code>static double GetUniversalTime()</code></div></details><details id="api-TimeWarp"><summary>TimeWarp<small>3 条</small></summary><div class="sig"><span>属性</span><code>static float CurrentRate { get; }</code></div><div class="sig"><span>属性</span><code>static int CurrentRateIndex { get; }</code></div><div class="sig"><span>属性</span><code>static float fixedDeltaTime { get; }</code></div></details><details id="api-Vessel"><summary>Vessel<small>50 条</small></summary><div class="sig"><span>字段</span><code>Guid id</code></div><div class="sig"><span>字段</span><code>List&lt;Part&gt; parts</code></div><div class="sig"><span>字段</span><code>uint referenceTransformId</code></div><div class="sig"><span>字段</span><code>PatchedConicSolver patchedConicSolver</code></div><div class="sig"><span>字段</span><code>FlightCtrlState ctrlState</code></div><div class="sig"><span>字段</span><code>double altitude</code></div><div class="sig"><span>字段</span><code>double radarAltitude</code></div><div class="sig"><span>字段</span><code>bool loaded</code></div><div class="sig"><span>字段</span><code>bool packed</code></div><div class="sig"><span>字段</span><code>bool Splashed</code></div><div class="sig"><span>字段</span><code>Vessel.Situations situation</code></div><div class="sig"><span>字段</span><code>Vector3d obt_velocity</code></div><div class="sig"><span>字段</span><code>Vector3d srf_velocity</code></div><div class="sig"><span>字段</span><code>Vector3d upAxis</code></div><div class="sig"><span>字段</span><code>Vector3 CoM</code></div><div class="sig"><span>字段</span><code>Vector3d CoMD</code></div><div class="sig"><span>字段</span><code>Vector3 angularVelocity</code></div><div class="sig"><span>字段</span><code>Vector3d angularVelocityD</code></div><div class="sig"><span>字段</span><code>double verticalSpeed</code></div><div class="sig"><span>字段</span><code>double srfSpeed</code></div><div class="sig"><span>字段</span><code>double mach</code></div><div class="sig"><span>字段</span><code>double atmosphericTemperature</code></div><div class="sig"><span>字段</span><code>double staticPressurekPa</code></div><div class="sig"><span>字段</span><code>double dynamicPressurekPa</code></div><div class="sig"><span>字段</span><code>double atmDensity</code></div><div class="sig"><span>字段</span><code>double speedOfSound</code></div><div class="sig"><span>字段</span><code>Vector3d north</code></div><div class="sig"><span>字段</span><code>Vector3d east</code></div><div class="sig"><span>字段</span><code>ITargetable targetObject</code></div><div class="sig"><span>字段</span><code>FlightInputCallback OnPreAutopilotUpdate</code></div><div class="sig"><span>字段</span><code>FlightInputCallback OnPostAutopilotUpdate</code></div><div class="sig"><span>字段</span><code>FlightInputCallback OnFlyByWire</code></div><div class="sig"><span>属性</span><code>Transform ReferenceTransform { get; }</code></div><div class="sig"><span>属性</span><code>Orbit orbit { get; }</code></div><div class="sig"><span>属性</span><code>CelestialBody mainBody { get; }</code></div><div class="sig"><span>属性</span><code>bool LandedOrSplashed { get; }</code></div><div class="sig"><span>属性</span><code>bool HoldPhysics { get; }</code></div><div class="sig"><span>属性</span><code>bool isActiveVessel { get; }</code></div><div class="sig"><span>属性</span><code>Vector3 CurrentCoM { get; }</code></div><div class="sig"><span>属性</span><code>bool isEVA { get; }</code></div><div class="sig"><span>属性</span><code>bool IsControllable { get; }</code></div><div class="sig"><span>属性</span><code>ActionGroupList ActionGroups { get; }</code></div><div class="sig"><span>方法</span><code>Part GetReferenceTransformPart()</code></div><div class="sig"><span>方法</span><code>Vector3d GetWorldPos3D()</code></div><div class="sig"><span>方法</span><code>float GetTotalMass()</code></div><div class="sig"><span>方法</span><code>Transform GetTransform()</code></div><div class="sig"><span>方法</span><code>Vector3 GetObtVelocity()</code></div><div class="sig"><span>方法</span><code>Vector3 GetSrfVelocity()</code></div><div class="sig"><span>方法</span><code>Vector3 GetFwdVector()</code></div><div class="sig"><span>方法</span><code>Orbit GetOrbit()</code></div></details></section><section id="s09"><h2><i>09</i>C# 示例与检查</h2><p>以下是编译检查对应的代码快照。示例没有注册飞行回调，也不会写入活动载具。</p><details id="ReadOnly"><summary>KSP 只读示例　ReadOnly.cs</summary><p><a href="ReadOnly.cs">源文件</a></p><pre><code>using System;
+using UnityEngine;
+
+namespace QingLan.Handbook
+{
+    // Main thread. Read-only examples. These deliberately install no flight callbacks.
+    public static class ReadOnly
+    {
+        static bool Valid(Vector3d v)
+        { return MathCore.Finite(v.x) &amp;&amp; MathCore.Finite(v.y) &amp;&amp; MathCore.Finite(v.z); }
+
+        public static bool AirNow(Vessel v,out double qGame,out double qCheck)
+        {
+            qGame=qCheck=double.NaN;
+            if(!FlightGlobals.ready || v==null || !v.loaded || v.packed || v.HoldPhysics ||
+               v.Splashed || !(v.atmDensity&gt;=0 &amp;&amp; v.srfSpeed&gt;=0) ||
+               !MathCore.Finite(v.atmDensity+v.srfSpeed)) return false;
+            qGame=v.dynamicPressurekPa;
+            qCheck=MathCore.QkPa(v.atmDensity,v.srfSpeed);
+            return MathCore.Finite(qGame+qCheck) &amp;&amp; qGame&gt;=0;
+        }
+
+        // Pass two already-selected, continuous patches and a bracket inside their common UT interval.
+        // Use KSP native orbit axes for BOTH r and v. No Unity world vectors here.
+        public static bool ClosestInBracket(Orbit a, Orbit b, double lo, double hi,
+            double tolerance, out double t, out double distance, out double relativeSpeed)
+        {
+            t=distance=relativeSpeed=double.NaN;
+            if(a==null || b==null || a.referenceBody==null || a.referenceBody!=b.referenceBody ||
+               !a.activePatch || !b.activePatch || !(lo&gt;=Math.Max(a.StartUT,b.StartUT)) ||
+               !(hi&lt;=Math.Min(a.EndUT,b.EndUT))) return false;
+            Func&lt;double,double&gt; g=delegate(double ut) {
+                Vector3d r=b.getRelativePositionAtUT(ut)-a.getRelativePositionAtUT(ut);
+                Vector3d v=b.getOrbitalVelocityAtUT(ut)-a.getOrbitalVelocityAtUT(ut);
+                return Valid(r) &amp;&amp; Valid(v)?Vector3d.Dot(r,v):double.NaN;
+            };
+            if(!MathCore.RefineMinimum(g,lo,hi,tolerance,out t))return false;
+            distance=(b.getRelativePositionAtUT(t)-a.getRelativePositionAtUT(t)).magnitude;
+            relativeSpeed=(b.getOrbitalVelocityAtUT(t)-a.getOrbitalVelocityAtUT(t)).magnitude;
+            return MathCore.Finite(distance+relativeSpeed);
+        }
+
+        // Input dV is in world-oriented axes. The node component convention follows MechJeb.
+        // Verify the three axes with a disposable maneuver node before enabling any writes.
+        public static bool NodeComponents(Orbit o,double ut,Vector3d dvWorld,out Vector3d node)
+        {
+            node=Vector3d.zero;
+            if(o==null || !MathCore.Finite(ut) || !Valid(dvWorld) ||
+               !(ut&gt;=o.StartUT &amp;&amp; ut&lt;=o.EndUT)) return false;
+            Vector3d r=o.getRelativePositionAtUT(ut).xzy;
+            Vector3d v=o.getOrbitalVelocityAtUT(ut).xzy;
+            Vector3d n=o.GetOrbitNormal().xzy;
+            if(!Valid(r)||!Valid(v)||!Valid(n)||v.magnitude&lt;1e-8||n.magnitude&lt;1e-8)return false;
+            Vector3d p=v.normalized;
+            Vector3d x=r-p*Vector3d.Dot(r,p);
+            if(x.magnitude&lt;1e-8)return false;
+            node=new Vector3d(Vector3d.Dot(x.normalized,dvWorld),Vector3d.Dot(n.normalized,dvWorld),
+                Vector3d.Dot(p,dvWorld));
+            return Valid(node);
+        }
+
+        // Chaser minus target. Target port outward axis is positive on the approach side.
+        // Same fixed tick and physics frame. Geometry only; no docking authorization implied.
+        public static bool PortErrors(ModuleDockingNode own,ModuleDockingNode target,
+            out double axial,out double lateral,out double closing,out double tiltDeg)
+        {
+            axial=lateral=closing=tiltDeg=double.NaN;
+            if(!FlightGlobals.ready || own==null || target==null || own.IsDisabled || target.IsDisabled ||
+               own.part==null || target.part==null || own.nodeTransform==null || target.nodeTransform==null)
+                return false;
+            Vessel a=own.GetVessel(), b=target.GetVessel();
+            if(a==null || b==null || a==b || a.mainBody!=b.mainBody ||
+               !a.loaded || !b.loaded || a.packed || b.packed || a.HoldPhysics || b.HoldPhysics) return false;
+            Rigidbody ra=own.part.rb, rb=target.part.rb;
+            if(ra==null || rb==null || ra.isKinematic || rb.isKinematic) return false;
+            Vector3 pa=own.nodeTransform.position, pb=target.nodeTransform.position;
+            Vector3 d=pa-pb, n=target.GetFwdVector().normalized, f=own.GetFwdVector().normalized;
+            if(n.sqrMagnitude&lt;.99f || f.sqrMagnitude&lt;.99f)return false;
+            Vector3 u=ra.GetPointVelocity(pa)-rb.GetPointVelocity(pb)-Vector3.Cross(rb.angularVelocity,d);
+            axial=Vector3.Dot(d,n);
+            lateral=Vector3.ProjectOnPlane(d,n).magnitude;
+            closing=-Vector3.Dot(u,n);
+            tiltDeg=Vector3.Angle(f,-n);
+            return MathCore.Finite(axial+lateral+closing+tiltDeg);
+        }
+    }
+}
+</code></pre></details><details id="MathCore"><summary>纯数学函数　MathCore.cs</summary><p><a href="MathCore.cs">源文件</a></p><pre><code>using System;
+
+namespace QingLan.Handbook
+{
+    // SI except where the function name explicitly states otherwise.
+    public static class MathCore
+    {
+        public static bool Finite(double n) {return !double.IsInfinity(n) &amp;&amp; !double.IsNaN(n);}
+        static void Require(bool ok) {if (!ok) throw new ArgumentOutOfRangeException();}
+        public static double QkPa(double rho, double speed)
+        {
+            Require(rho&gt;=0 &amp;&amp; speed&gt;=0 &amp;&amp; Finite(rho+speed));
+            return rho*speed*speed/2000.0;
+        }
+        // Same central body, circular coplanar prograde endpoints, instantaneous burns.
+        public static void Hohmann(double mu, double r1, double r2, out double burn1,
+            out double burn2, out double seconds, out double leadRadians)
+        {
+            Require(mu&gt;0 &amp;&amp; r1&gt;0 &amp;&amp; r2&gt;0 &amp;&amp; Finite(mu+r1+r2));
+            double a=(r1+r2)*.5;
+            burn1=Math.Sqrt(mu/r1)*(Math.Sqrt(r2/a)-1);
+            burn2=Math.Sqrt(mu/r2)*(1-Math.Sqrt(r1/a));
+            seconds=Math.PI*Math.Sqrt(a*a*a/mu);
+            leadRadians=Math.PI-seconds*Math.Sqrt(mu/(r2*r2*r2));
+        }
+        // One isolated negative-to-positive zero of d(distance squared)/dt divided by 2.
+        // Caller handles segment boundaries, multiple roots, endpoint zeros and flat intervals.
+        public static bool RefineMinimum(Func&lt;double,double&gt; g, double lo, double hi,
+            double secondsTolerance, out double t)
+        {
+            t=double.NaN;
+            if (g==null || !(hi&gt;lo &amp;&amp; secondsTolerance&gt;0) ||
+                !Finite(lo) || !Finite(hi) || !Finite(secondsTolerance)) return false;
+            double a=g(lo), b=g(hi);
+            if (!Finite(a) || !Finite(b) || !(a&lt;0 &amp;&amp; b&gt;0)) return false;
+            for(int k=0;k&lt;80;k++)
+            {
+                double m=lo+.5*(hi-lo);
+                if (!Finite(m))return false;
+                double f=g(m);
+                if (!Finite(f))return false;
+                if (hi-lo&lt;=secondsTolerance || f==0){t=m;return true;}
+                if (m==lo || m==hi)return false;
+                if (f&lt;0)lo=m;else hi=m;
+            }
+            return false;
+        }
+        public static double StopMetres(double closingSpeed,double minBrake,double delay,double reserve)
+        {
+            Require(closingSpeed&gt;=0 &amp;&amp; minBrake&gt;0 &amp;&amp; delay&gt;=0 &amp;&amp; reserve&gt;=0 &amp;&amp;
+                Finite(closingSpeed+minBrake+delay+reserve));
+            return closingSpeed*delay+closingSpeed*closingSpeed/(2*minBrake)+reserve;
+        }
+    }
+}
+</code></pre></details><details id="Checks"><summary>离线检查　Checks.cs</summary><p><a href="Checks.cs">源文件</a></p><pre><code>using System;
+using QingLan.Handbook;
+
+class Checks {
+    static int n;
+    static void Check(bool yes,string label) {
+        if(!yes)throw new Exception(label);
+        Console.WriteLine(&quot;PASS &quot; + label); n++;
+    }
+    static void Main(){
+        double x,y,t,p;
+        MathCore.Hohmann(3.5316e12,680000,720000,out x,out y,out t,out p);
+        Check(Math.Abs(x-32.326886)&lt;1e-5 &amp;&amp; Math.Abs(y-31.868186)&lt;1e-5,&quot;circular transfer&quot;);
+        Check(Math.Abs(t-979.064218)&lt;1e-4 &amp;&amp; Math.Abs(p*180/Math.PI-7.447673)&lt;1e-5,&quot;time and phase&quot;);
+        MathCore.Hohmann(3.5316e12,720000,680000,out x,out y,out t,out p);
+        Check(x&lt;0 &amp;&amp; y&lt;0 &amp;&amp; p&lt;0,&quot;inward signs&quot;);
+        Check(Math.Abs(MathCore.QkPa(1.0549,226.56)-27.072)&lt;.005,&quot;QL-01 sample&quot;);
+        Check(MathCore.RefineMinimum(u=&gt;9*(u-3),0,8,.0001,out t) &amp;&amp; Math.Abs(t-3)&lt;.0001,&quot;straight flyby&quot;);
+        Check(!MathCore.RefineMinimum(u=&gt;3-u,0,8,.001,out t),&quot;reject maximum&quot;);
+        Check(!MathCore.RefineMinimum(u=&gt;0,0,8,.001,out t),&quot;reject flat&quot;);
+        Check(!MathCore.RefineMinimum(u=&gt;u==4?double.NaN:u-4,0,8,.001,out t),&quot;reject invalid&quot;);
+        Check(!MathCore.RefineMinimum(u=&gt;u,0,8,.001,out t),&quot;endpoint to caller&quot;);
+        Check(Math.Abs(MathCore.StopMetres(1,.25,.4,1)-3.4)&lt;1e-8,&quot;braking distance&quot;);
+        bool rejected=false;
+        try { MathCore.StopMetres(1,0,.4,1); }catch(ArgumentOutOfRangeException){rejected=true;}
+        Check(rejected,&quot;no braking&quot;);
+        Console.WriteLine(n+&quot; numerical checks passed.&quot;);
+    }
+}
+</code></pre></details></section></article></main>
+<script>
+const q=document.getElementById('q'),hits=document.getElementById('hits'),msg=document.getElementById('msg');
+const toc=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('section')];
+const rows=[...document.querySelectorAll('article h2, article h3, article p, article tr, article li, article pre, article summary, .sig')].map(el=>{
+ const d=el.closest('details'),label=d?d.querySelector('summary').textContent:el.closest('section')?.querySelector('h2').textContent||'手册';
+ const line=el.textContent.trim();
+ return {el,label,line,hay:(el.classList.contains('sig')?d.id.slice(4)+'.'+line:line).toLowerCase()};
+});
+let last=null;
+function reveal(el){
+ if(!el)return;
+ const d=el.closest('details');if(d)d.open=true;
+ if(last)last.classList.remove('found');
+ last=el;el.classList.add('found');
+ el.scrollIntoView({block:'center',inline:'nearest'});
+}
+function search(){
+ const key=q.value.trim().toLowerCase();hits.replaceChildren();
+ if(!key){msg.textContent='按 / 搜索，Esc 清除';if(last)last.classList.remove('found');return;}
+ const keys=key.split(/[.\s]+/).filter(Boolean);
+ const found=rows.filter(r=>keys.length&&keys.every(k=>r.hay.includes(k)));
+ if(key.includes('.')||/^[a-z]/.test(key))found.sort((a,b)=>Number(b.el.classList.contains('sig'))-Number(a.el.classList.contains('sig')));
+ msg.textContent=found.length?'找到 '+found.length+' 处匹配':'无匹配，可尝试缩短关键词';
+ for(const r of found){
+  const btn=document.createElement('button'),b=document.createElement('b');
+  const idx=Math.max(0,r.line.toLowerCase().indexOf(keys[keys.length-1])-15);
+  b.textContent=r.label;btn.append(b,document.createTextNode((idx?'…':'')+r.line.slice(idx,idx+84)));
+  btn.onclick=()=>reveal(r.el);hits.append(btn);
+ }
+}
+q.addEventListener('input',search);
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&e.target!==q){e.preventDefault();q.focus();q.select();}
+ if(e.key==='Escape'){q.value='';search();q.blur()}
+ if(e.target===q&&e.key==='Enter')hits.querySelector('button')?.click();
+});
+function locate(){
+ const el=document.getElementById(location.hash.slice(1)); if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}
+}
+window.addEventListener('hashchange',locate);locate();
+function track(){
+ let at=0;sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<120)at=i});
+ toc.forEach((a,i)=>i===at?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
+}
+window.addEventListener('scroll',track,{passive:true});track();
+let openBefore=[];
+window.addEventListener('beforeprint',()=>{openBefore=[...document.querySelectorAll('details:not([open])')];openBefore.forEach(d=>d.open=true)});
+window.addEventListener('afterprint',()=>openBefore.forEach(d=>d.open=false));
+</script>
+</body></html>

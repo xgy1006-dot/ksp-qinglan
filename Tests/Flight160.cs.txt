@@ -1,0 +1,35 @@
+﻿using System;using System.Collections;using UnityEngine;using System.Linq;using QingLan.Transfers;using System.IO;using System.Globalization;
+namespace QingLan{public class OrbitalTrial:MonoBehaviour{
+Vessel v;FlightPanel panel;FlightSnapshot exe {get{return panel==null?null:panel.Snapshot;}}NodeSet set;Plan p;
+double last;StreamWriter log;string root;
+
+IEnumerator Start(){
+ root=KSPUtil.ApplicationRootPath;
+ if(!root.Contains("QingLanKSP_test_3190")||HighLogic.SaveFolder!="OrbitalTrial")yield break;
+ v=FlightGlobals.ActiveVessel;
+ if(!v.vesselName.Contains("j20") || v.patchedConicSolver.maneuverNodes.Count!=0)yield break;
+ foreach(var g in v.FindPartModulesImplementing<ModuleGimbal>())g.gimbalLock=false;
+ double charge,cap;v.GetConnectedResourceTotals(PartResourceLibrary.Instance.GetDefinition("ElectricCharge").id,out charge,out cap);
+ var s=new Search(v,null,160,68,0,0);foreach(int step in s.Run()){}
+ p=s.Options.First(x=>x.Label=="按提前量");
+ Debug.Log("[BF] FLIGHT START goal=160 UT="+s.Epoch+" charge="+charge+" mass="+v.GetTotalMass()+" apo="+v.orbit.ApA+" pe="+v.orbit.PeA+" dv1="+p.First+" dv2="+p.Second+" eta="+p.Arrival);
+ set=new NodeSet();set.Create(s,p);
+ yield return new WaitForSeconds(1);
+ panel=FindObjectOfType<FlightPanel>();panel.ExecuteNodes(set);
+ log=new StreamWriter(Path.Combine(root,"flight160.csv"));log.AutoFlush=true;
+ log.WriteLine("UT,phase,warp,mass_t,throttle_cmd,thrust_kN,angle_deg,dv_mps,pe_m,ap_m,alt_m");
+}
+void Update(){
+ if(exe==null)return;
+ double t=Planetarium.GetUniversalTime();
+ if(t-last>.25 || !exe.Active){
+  var b=exe;var e=v.FindPartModulesImplementing<ModuleEngines>()[0];
+  log.WriteLine(string.Format(CultureInfo.InvariantCulture,"{0:F3},{1},{2},{3:F6},{4:F6},{5:F5},{6:F5},{7:F6},{8:F4},{9:F4},{10:F4}",t,exe.Stage,TimeWarp.CurrentRate,v.GetTotalMass(),b==null?0:b.Throttle,e.finalThrust,b==null?0:b.Angle*57.29578,b==null?0:b.Residual,v.orbit.PeA,v.orbit.ApA,v.altitude));
+  last=t;
+ }
+ if(!exe.Active){
+  log.Close();Debug.Log("[BF] FLIGHT END "+exe.Status+" remaining_nodes="+v.patchedConicSolver.maneuverNodes.Count+" success="+(exe.State==RunState.Completed)+" pe="+v.orbit.PeA+" ap="+v.orbit.ApA+" mass="+v.GetTotalMass()+" mid="+exe.Correction+" miss_before="+exe.Before+" miss_after="+exe.After);
+  panel=null;Destroy(this);
+ }
+}
+}}

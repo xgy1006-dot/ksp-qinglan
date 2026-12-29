@@ -1,0 +1,36 @@
+﻿using UnityEngine;
+using System;
+using System.Linq;
+using System.IO;
+using System.Globalization;
+namespace QingLan {
+public class OrbitalTrial:MonoBehaviour {
+ void Start(){
+  if(HighLogic.SaveFolder!="PrecisionLaunch"||!KSPUtil.ApplicationRootPath.Contains("QingLanKSP_test_3190"))return;
+  var v=FlightGlobals.ActiveVessel;
+  if(!v.vesselName.Contains("北斗1号"))return;
+  using(var f=new StreamWriter(Path.Combine(KSPUtil.ApplicationRootPath,"bodies.csv"))){
+   f.WriteLine("name,epoch,mu,radius,soi,x,y,z,vx,vy,vz,nx,ny,nz");
+   foreach(string key in new[]{"Kerbin","Mun","Minmus","Duna","Ike","Sun","Eve","Moho","Jool","Dres","Eeloo","Gilly","Vessel"}){
+    var b=FlightGlobals.Bodies.First(x=>x.bodyName==(key=="Vessel"?"Kerbin":key));
+    Orbit o=key=="Vessel"?v.orbit:(key=="Sun"?v.mainBody.orbit:b.orbit);
+    double t=Planetarium.GetUniversalTime();
+    var r=o.getRelativePositionAtUT(t);var u=o.getOrbitalVelocityAtUT(t);var n=o.GetOrbitNormal();
+    f.WriteLine(key+","+string.Join(",",new[]{t,b.gravParameter,b.Radius,key=="Sun"?0:b.sphereOfInfluence,r.x,r.y,r.z,u.x,u.y,u.z,n.x,n.y,n.z}.Select(x=>x.ToString("R",CultureInfo.InvariantCulture)).ToArray()));
+   }
+  }
+  var home=v.mainBody;var c=(home.GetWorldSurfacePosition(0,0,0)-home.position).xzy;
+  Debug.Log("[SITE] ut="+Planetarium.GetUniversalTime().ToString("R")+" angle_deg="+(Math.Atan2(c.y,c.x)*180/Math.PI).ToString("R")+" rotation="+home.rotationPeriod.ToString("R"));
+  foreach(double lon in new[]{0.0,90.0,-74.557672772995}){
+      var a=(home.GetWorldSurfacePosition(0,lon,0)-home.position).xzy;
+      Debug.Log("[SITE] lon="+lon+" angle="+(Math.Atan2(a.y,a.x)*180/Math.PI).ToString("R")+" rot="+home.rotationAngle);
+  }
+  foreach(var fac in PSystemSetup.Instance.SpaceCenterFacilities)
+   if(fac!=null&&fac.spawnPoints!=null)foreach(var sp in fac.spawnPoints)
+    Debug.Log("[SITE] "+fac.name+" "+sp.name+" lat="+sp.latitude.ToString("R")+" lon="+sp.longitude.ToString("R")+" alt="+sp.altitude+" ok="+sp.latlonaltSet);
+  Debug.Log("[GA] exported UT="+Planetarium.GetUniversalTime()+" pe="+v.orbit.PeA+" ap="+v.orbit.ApA);
+  Destroy(this);
+ }
+}}
+
+
