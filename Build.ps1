@@ -6,7 +6,7 @@ $managed = Join-Path $game 'KSP_x64_Data\Managed'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $refs = @('Assembly-CSharp','Assembly-CSharp-firstpass','UnityEngine','UnityEngine.CoreModule',
     'UnityEngine.IMGUIModule','UnityEngine.InputLegacyModule','UnityEngine.PhysicsModule',
-    'UnityEngine.TextRenderingModule','UnityEngine.UI','UnityEngine.UIModule') |
+    'UnityEngine.TextRenderingModule','UnityEngine.ScreenCaptureModule','UnityEngine.UI','UnityEngine.UIModule') |
     ForEach-Object { "/r:$managed\$_.dll" }
 $build = Join-Path $PSScriptRoot 'Build'
 New-Item -ItemType Directory -Path $build -Force | Out-Null
@@ -48,6 +48,10 @@ try {
     if ($LASTEXITCODE) {throw 'Director tests compilation failed'}
     & "$build\DirectorChecks.exe"
     if ($LASTEXITCODE) {throw 'Director checks failed'}
+    & $compiler /nologo /warnaserror /optimize+ /target:exe /main:SessionChecks "/out:$build\SessionChecks.exe" 'Source\Engine\FlightDirector.cs' 'Source\Engine\CoastWarp.cs' 'Source\Engine\FlightDirector.Ksp.cs' 'Source\Engine\Authority.cs' 'Tests\DirectorChecks.cs' 'Source\Diagnostics\FlightRecord.cs' 'Source\Diagnostics\SessionFiles.cs' 'Source\Diagnostics\SessionWriter.cs' 'Tests\SessionChecks.cs'
+    if ($LASTEXITCODE) {throw 'Session checks compilation failed'}
+    & "$build\SessionChecks.exe"
+    if ($LASTEXITCODE) {throw 'Session checks failed'}
     New-Item -ItemType Directory -Force 'Records\Capture','Records\Dock','Records\Ascent','Records\Landing','Records\Wing','Records\Entry','Records\Mission','Records\Analysis' | Out-Null
     & $compiler /nologo /warnaserror /optimize+ /target:exe "/out:$build\EntryChecks.exe" 'Source\Math\TransferMath.cs' 'Source\Math\EntryMath.cs' 'Tests\EntryChecks.cs'
     if ($LASTEXITCODE) {throw 'Entry checks compilation failed'}

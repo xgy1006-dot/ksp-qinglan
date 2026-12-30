@@ -1,8 +1,10 @@
 ﻿# 青岚飞控与轨道转移
 
-[架构说明](ARCHITECTURE.md) · [轨道转移指南](Transfer.md) · [外部测试须知](TESTING.md) · [反馈 Bug](#外部测试与-bug-反馈)
+[架构说明](ARCHITECTURE.md) · [轨道转移指南](Transfer.md) · [外部测试须知](TESTING.md) · [飞行黑匣子](DIAGNOSTICS.md) · [反馈 Bug](#外部测试与-bug-反馈)
 
 ## 外部测试与 Bug 反馈
+
+含黑匣子的构建会自动记录手动和自动飞行。遇到问题按 **右 Ctrl + 分号（;）** 留存现场与截图，在游戏根目录的 `QingLanSessions/latest.txt` 查看会话名。记录仅保存在本机，[查看文件说明、关闭方法与隐私提醒](DIAGNOSTICS.md)。
 
 请先按[测试须知](TESTING.md)在独立副本中安装并核对版本，保留事发前的命名存档。提交问题请在本仓库选择 **Issues → New issue → Bug 报告**，按[中文表单](.github/ISSUE_TEMPLATE/bug_report.yml)填写复现步骤并附脱敏证据。请勿上传个人主存档。
 

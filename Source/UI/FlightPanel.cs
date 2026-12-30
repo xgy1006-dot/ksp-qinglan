@@ -8,6 +8,12 @@ namespace QingLan
     public sealed partial class FlightPanel : MonoBehaviour
     {
         Vessel ship;
+        Diagnostics.SessionMonitor session;
+        void FixedUpdate(){if(session!=null)session.Physics();}
+        void LateUpdate(){
+            if(session!=null)session.Frame(director==null?null:director.View,(visible?1:0)|(transferOpen?2:0)|(hidden?4:0));
+        }
+        void OnApplicationQuit(){if(session!=null)session.Close();}
         FlightDirector director;
         bool splitChecked,hasSplit,preset;
         FlightSnapshot terminal;
@@ -22,7 +28,7 @@ namespace QingLan
             director.Start(plan);
             runtime=true;transferOpen=true;assistOpen=false;announced=false;
         }
-        // Test driver only. No player menu, no recorder in the shipped plugin.
+        // Test driver only. No player menu, the high-rate thermal recorder stays outside the plugin.
         public void StartBrakeTrial(Func<string> recorderHealth){
             if(Running||ship==null||director==null||recorderHealth==null)
                 throw new InvalidOperationException("单圈试验需要空闲载具和记录器");
@@ -47,6 +53,7 @@ namespace QingLan
 
         void Start()
         {
+            session=Diagnostics.SessionMonitor.Open();
             GameEvents.onHideUI.Add(Hide);
             GameEvents.onShowUI.Add(Show);
             GameEvents.onVesselChange.Add(Changed);
@@ -59,6 +66,7 @@ namespace QingLan
         void OnDestroy()
         {
             Detach();
+            if(session!=null)session.Close();
             if(face!=null) Destroy(face);
             GameEvents.onHideUI.Remove(Hide);
             GameEvents.onShowUI.Remove(Show);
