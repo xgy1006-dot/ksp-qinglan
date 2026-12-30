@@ -19,10 +19,105 @@ class DockChecks
         return new DockSample{R=new V3(200,0,0),V=new V3(),Normal=new V3(1,0,0),Forward=new V3(-1,0,0),
             Spin=new V3(),Gravity=new V3(),Accel=.2,Radius=18,Rate=0,Dt=.05,CaptureSpeed=.3,Blocked=false};
     }
+    static DockSample Near(V3 r){
+        var s=Init();s.R=r;s.Centers=r;s.Hulls=9;s.ExitRange=23;
+        s.V=s.Drift=new V3(.03,-.02,0);
+        return s;
+    }
+    static void Reject(DockSample s,string reason){
+        var pilot=new DockGuidance();
+        Check(pilot.Update(s).Len==0&&pilot.Step==DockStep.Abort&&pilot.Reason.Contains(reason),"reject "+reason+" "+pilot.Reason);
+    }
+    static void Rejoin(V3 r,double spin){
+        var s=Near(r);
+        s.Spin=new V3(0,0,spin);
+        s.Forward=new V3(.3,.96,0).Unit;
+        V3 applied=new V3(),omega=new V3();
+        var g=new DockGuidance();
+        bool outside=false,line=false,hold=false;
+        double min=r.Len;
+        for(int i=0;i<12000;i++){
+            double dt=s.Dt;
+            s.Centers=s.R;s.Drift=s.V;s.Rate=(omega-s.Spin).Len;
+            s.Gravity=new V3(.00012,-.00008,0);
+            V3 cmd=g.Update(s);
+            if(i==0)Check(g.Step==DockStep.Separate&&cmd.Dot(r)>0,"must separate first");
+            if(g.Step==DockStep.Abort)throw new Exception("near "+g.Reason);
+            if(g.Step==DockStep.Separate){
+                Check(!outside&&!g.Commit&&s.R.Len>s.Hulls+.6,"unsafe exit");
+                min=Math.Min(min,s.R.Len);
+            }else if(g.Step==DockStep.Outer){
+                if(!outside)Check(s.R.Len>s.Radius+2&&s.V.Len<.04,"settle before turn");
+                outside=true;
+                Check(s.R.Len>=s.Radius,"outer envelope");
+            }else if(g.Step==DockStep.Line)line=true;
+            else if(g.Step==DockStep.Hold){
+                Check(outside&&line&&g.Window.Open,"8 m not verified");
+                hold=true;g.Commit=true;
+            }
+            if(g.Step==DockStep.Contact&&g.Axial<.055){
+                Check(hold&&g.Side<.05&&g.Angle<.025&&s.V.Len<.15,"unsafe contact");
+                Console.WriteLine("PASS near axial={0:F2} initial={1:F3} minExit={2:F3} time={3:F1} side={4:F5} speed={5:F4}",
+                    r.X,r.Len,min,i*dt,g.Side,s.V.Len);
+                return;
+            }
+            var axis=s.Forward.Cross(s.Normal*(-1));
+            V3 turn=g.Step==DockStep.Separate?new V3():s.Spin+axis.Unit*Math.Min(.32,g.Angle*1.4);
+            omega+=(turn-omega)*(.9*dt);
+            s.Forward=Rotate(s.Forward,omega,dt);s.Normal=Rotate(s.Normal,s.Spin,dt);
+            applied+=(cmd-applied)*(dt/.12);
+            var accel=applied+s.Gravity;
+            s.R+=s.V*dt+accel*(.5*dt*dt);s.V+=accel*dt;
+        }
+        throw new Exception("near timeout");
+    }
+    static void Starts(){
+        var r=new V3(8,12,0);
+        Rejoin(r,0);Rejoin(new V3(-14.4,0,0),.001);Rejoin(new V3(0,14.4,0),-.002);
+        var s=Near(r);var g=new DockGuidance();g.Update(s);
+        g.BackAway();Check(g.Step==DockStep.Separate,"no axial shortcut");
+        s.ExitBlocked=true;Check(g.Update(s).Len==0&&g.Step==DockStep.Abort,"new obstacle");
+        s=Near(r);s.Blocked=true;Reject(s,"遮挡");
+        s=Near(r);s.ExitBlocked=true;Reject(s,"外退方向");
+        s=Near(r);s.Hulls=14;Reject(s,"船体净距");
+        s=Near(r);s.V=s.Drift=r.Unit*(-.8);Reject(s,"匹配速度");
+        s=Near(r);s.Accel=.02;s.V=s.Drift=r.Unit*(-.4);Reject(s,"制动");
+        // An offset, rotating port can appear stationary while the centres still drift.
+        s=Near(r);s.V=new V3();s.Drift=r.Unit*(-.4);s.Accel=.02;Reject(s,"制动");
+        s=Near(r);s.Centers=new V3(17,12,0);s.Drift=new V3();s.V=new V3(0,.08,0);
+        g=new DockGuidance();var command=g.Update(s);
+        Check(g.Step==DockStep.Separate&&command.Dot(s.Centers)>0&&
+            command.Cross(s.Centers.Unit).Len<1e-9,"retreat must use centre line");
+        s.R=new V3(19,12,0);s.Centers=s.Centers.Unit*s.ExitRange;
+        s.V=new V3();s.Drift=new V3(.05,0,0);
+        for(int i=0;i<25;i++)g.Update(s);
+        Check(g.Step==DockStep.Separate,"port speed cannot authorise turn");
+        s.Drift=new V3();
+        for(int i=0;i<19;i++)g.Update(s);
+        Check(g.Step==DockStep.Separate,"premature reorientation");
+        for(int i=0;i<2;i++)g.Update(s);
+        Check(g.Step==DockStep.Outer,"stable centre handoff");
+        Console.WriteLine("PASS offset ports: centre braking, radial exit and stable handoff");
+        s=Near(r);s.Accel=.014;Reject(s,"平移能力");
+        s=Near(r);s.Spin=new V3(.013,0,0);Reject(s,"消除两船旋转");
+        s=Near(r);s.Centers=r*(-1);Reject(s,"外退方向冲突");
+        s=Near(r);g=new DockGuidance();
+        for(int j=0;j<320;j++)g.Update(s);
+        Check(g.Step==DockStep.Abort&&g.Reason.Contains("进展"),"stalled");
+        s=Near(new V3(14,.1,0));g=new DockGuidance();g.Update(s);
+        Check(g.Step==DockStep.Line,"inside corridor");
+        s=Near(new V3(6,.1,0));g=new DockGuidance();g.Update(s);
+        Check(g.Step==DockStep.Retreat,"inside short");
+        s=Near(new V3(-30,0,0));g=new DockGuidance();g.Update(s);
+        Check(g.Step==DockStep.Outer,"outside rear");
+        g.Update(Near(r));Check(g.Step==DockStep.Abort,"unexpected breach");
+        Console.WriteLine("PASS corridor, early retreat, outer, breach, no progress, speed, brakes, spin, weak RCS, blocked path and hull");
+    }
     static void Main()
     {
         System.Threading.Thread.CurrentThread.CurrentCulture=CultureInfo.InvariantCulture;
         Console.OutputEncoding=System.Text.Encoding.UTF8;
+        Starts();
         foreach(double key in new[]{-.23,-.07,-.004,.01,.04,.07,.23,.8}){
             var jets=new RcsPulse();
             double delivered=0;

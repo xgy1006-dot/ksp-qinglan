@@ -2,13 +2,26 @@
 
 namespace QingLan.Transfers
 {
-    internal enum DockStep { Outer,Line,Hold,Final,Retreat,Contact,Abort }
+    internal enum DockStep { Outer,Line,Hold,Final,Retreat,Contact,Abort,Separate }
     internal struct DockSample
     {
         // World-space SI values. R points from target node to our node.
         internal V3 R,V,Normal,Forward,Spin,Gravity;
         internal double Accel,Radius,Rate,Dt,CaptureSpeed;
         internal bool Blocked;
+        // Only present when there is a verified exit. Positions and velocities
+        // refer to mass centres, not rotating port tips.
+        internal V3 Centers {get;set;}
+        internal V3 Drift {get;set;}
+        internal double Hulls {get;set;}
+        internal double ExitRange {get;set;}
+        internal bool ExitBlocked {get;set;}
+        internal bool OffAxisInside {
+            get {
+                double x=R.Dot(Normal.Unit);
+                return R.Len<Radius&&!(x>0&&(R-Normal.Unit*x).Len<Math.Max(.18,.075*x));
+            }
+        }
     }
     internal struct DockWindow
     {
@@ -46,10 +59,50 @@ namespace QingLan.Transfers
         DockStep prior;
         double stable,stalled,previous=double.PositiveInfinity;
         V3 bend;
+        bool started;
+        double exitTime,settled,bestGap=double.PositiveInfinity,noProgress;
+        internal string Geometry(DockSample s){
+            return string.Format("R={0:F2}m radius={1:F2}m axial={2:F2}m side={3:F2}m angle={4:F1}° corridor={5} v={6:F3}m/s",
+                s.R.Len,s.Radius,Axial,Side,Angle*180/Math.PI,Axial>0&&Side<Math.Max(.18,.075*Axial),Speed);
+        }
+        V3 UnsafeExit(DockSample s,string why){
+            return Fail(string.Format("{0}。请先稳船，确认外侧畅通后沿两船质心连线向外退至接口间距 ≥{1:F1} m（当前 {2:F1} m，保护半径 {3:F1} m）",
+                why,s.Radius+3,s.R.Len,s.Radius));
+        }
+        V3 Separate(DockSample s){
+            double range=s.Centers.Len,goal=s.ExitRange;
+            if(!(range>0&&s.Hulls>0&&goal>=s.Radius+3&&s.R.Len>2))
+                return UnsafeExit(s,"缺少安全退避空间或船体数据");
+            if(s.ExitBlocked)return UnsafeExit(s,"外退方向有障碍，请另选方向");
+            if(s.Spin.Len>=.012||s.Rate>=.12)return UnsafeExit(s,"请先消除两船旋转");
+            V3 outward=s.Centers.Unit;
+            double speed=s.Drift.Len,net=.55*s.Accel-s.Gravity.Len;
+            if(!(net>.001&&speed<.65&&Speed<1))return UnsafeExit(s,"请先匹配速度并确认六向制动");
+            // Use total drift, including lateral motion, for the stopping envelope.
+            double stop=.75*speed+speed*speed/(2*net);
+            if(range-s.Hulls<=.6+stop)return UnsafeExit(s,"船体净距不足以制动");
+            if(outward.Dot(s.R.Unit)<.2)return UnsafeExit(s,"接口与质心的外退方向冲突");
+            double gap=goal-range;
+            exitTime+=s.Dt;
+            if(Math.Abs(gap)<bestGap-.05){bestGap=Math.Abs(gap);noProgress=0;}
+            else noProgress+=s.Dt;
+            if(exitTime>180||noProgress>15)return UnsafeExit(s,"退避超时或无进展，检查 RCS");
+            // Never command inward motion while inside. Stop on the safe side,
+            // including a reserve for both ports sweeping around their centres.
+            double cap=Math.Min(.35,Math.Sqrt(.8*net*(range-s.Hulls-.6)));
+            double desired=Math.Min(cap,Math.Max(0,gap*.35));
+            if(gap<.2&&s.R.Len>s.Radius+2&&speed<.04&&s.Rate<.04)settled+=s.Dt;
+            else settled=0;
+            if(settled>=1){
+                Step=DockStep.Outer;stable=stalled=0;previous=double.PositiveInfinity;
+            }
+            return Cap((outward*desired-s.Drift)*1.25-s.Gravity,s.Accel);
+        }
         static V3 Cap(V3 x,double max){return x.Len>max?x.Unit*max:x;}
         static double Limit(double value,double maximum){return Math.Max(-maximum,Math.Min(maximum,value));}
         V3 Fail(string why){Reason=why;Step=DockStep.Abort;return new V3();}
         internal void BackAway(){
+            if(Step==DockStep.Separate)return;
             if(Step!=DockStep.Retreat)Retries++;
             Commit=false;stable=0;Step=DockStep.Retreat;
         }
@@ -75,10 +128,15 @@ namespace QingLan.Transfers
             V3 normalDot=w.Cross(n);
             double closing=-s.V.Dot(n)-r.Dot(normalDot);
             bool inside=distance<s.Radius;
-            bool corridor=Axial>0&&Side<Math.Max(.18,.075*Axial);
+            bool first=!started;started=true;
+            if(Step==DockStep.Separate&&!s.Blocked)return Separate(s);
             if(s.Blocked)return Fail("目标轴线被遮挡");
             if(Step==DockStep.Outer&&inside){
-                if(!corridor)return Fail("已在保护范围内且未对准走廊");
+                if(s.OffAxisInside){
+                    if(!first)return UnsafeExit(s,"绕行中意外进入保护范围");
+                    Step=DockStep.Separate;Commit=false;
+                    return Separate(s);
+                }
                 if(Axial<hold-1)BackAway();else Step=DockStep.Line;
             }
             if(Step==DockStep.Final||Step==DockStep.Contact){
