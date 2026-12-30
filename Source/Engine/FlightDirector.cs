@@ -33,6 +33,9 @@ namespace QingLan.Transfers
         public double After {get;internal set;}
         public double Residual {get;internal set;}
         public double Thrust {get;internal set;}
+        public bool AeroAlert {get;internal set;}
+        public string AeroFault {get;internal set;}
+        public double AeroPeak {get;internal set;}
         public bool Active {get{return State==RunState.Running||State==RunState.Paused||State==RunState.Waiting;}}
         public ReadOnlyCollection<string> Rows {get;internal set;}
         public bool Holding {get;internal set;}

@@ -44,7 +44,8 @@ class CelestialBody {
     internal double[] rho;
     internal double GetPressure(double h){return rho[(int)Math.Round(h*(rho.Length-1)/atmosphereDepth)];}
     internal double GetTemperature(double h){return 1;}
-    internal double GetDensity(double p,double t){return p;}
+    internal bool gas=false;
+    internal double GetDensity(double p,double t){return gas?p*1000/(J5Drag.Gas*t):p;}
     internal Vector3d getRFrmVel(Vector3d x){return new Vector3d(-x.z*spin,0,x.x*spin);}
 }
 static class FlightGlobals { internal static CelestialBody[] Bodies=new CelestialBody[0]; }
@@ -77,7 +78,8 @@ class Vessel {
 static class Search {
     internal static V3 Read(Vector3d x){return new V3(x.x,x.y,x.z);}
     internal static State At(Orbit o,double t){return o.arc.At(t-o.epoch);}
-    internal static bool Covers(Orbit o,double t){return true;}
+    internal static bool conflict=false;
+    internal static bool Covers(Orbit o,double t){return !conflict;}
 }
 class BurnControl {
     internal static void Require(bool ok,string why){if(!ok)throw new InvalidOperationException(why);}
@@ -85,6 +87,7 @@ class BurnControl {
     internal static bool bias;
     internal Power Engine;
     internal FiniteBurn Program;
+    internal static Action<BurnControl> sensor=null;
     internal double Angle=0;
     internal bool Firing,Finished;
     Vessel ship;
@@ -97,7 +100,7 @@ class BurnControl {
         Program=FiniteBurn.Solve(t,dv,Engine,v.mainBody.gravParameter,
             u=>Search.At(v.orbit,u),u=>Search.At(next,u));
     }
-    internal void Point(FlightCtrlState s,V3 a,V3 b,double t,bool front=false){Require(front?a.X>.99:a.X<-.99,"aft shield orientation");point++;}
+    internal void Point(FlightCtrlState s,V3 a,V3 b,double t,bool front=false){if(sensor!=null)sensor(this);Require(front?a.X>.99:a.X<-.99,"aft shield orientation");point++;}
     internal void Step(FlightCtrlState s,double t){
         if(t<Program.Start)return;
         Require(ship.altitude>ship.mainBody.atmosphereDepth&&TimeWarp.CurrentRateIndex==0,"ignition in atmosphere or warp");

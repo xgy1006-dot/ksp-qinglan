@@ -22,6 +22,12 @@ namespace QingLan
             director.Start(plan);
             runtime=true;transferOpen=true;assistOpen=false;announced=false;
         }
+        // Test driver only. No player menu, no recorder in the shipped plugin.
+        public void StartBrakeTrial(Func<string> recorderHealth){
+            if(Running||ship==null||director==null||recorderHealth==null)
+                throw new InvalidOperationException("单圈试验需要空闲载具和记录器");
+            StartPlan(Plans.BrakeTrial(ship,recorderHealth));
+        }
         public void StartStation(){
             if(Running||ship==null)throw new InvalidOperationException("载具不可用或已有任务");
             StartPlan(Plans.Station(ship));

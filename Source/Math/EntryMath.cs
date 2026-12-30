@@ -27,18 +27,18 @@ namespace QingLan.Transfers
         readonly State origin;
         internal readonly double CurrentPe;
         internal EntryMath(double r,double gm,double depth,double sphere,V3 rotation,double[] density,
-                           double ballistic,State approach,double finalPe=0,Func<double,double,double,double> areaModel=null)
+                           double ballistic,State approach,double finalPe=0,Func<double,double,double,double> areaModel=null,bool boundPass=false)
         {
             area=areaModel;origin=approach;radius=r;mu=gm;safeHeight=Math.Max(depth+10000,finalPe);top=depth;soi=sphere;spin=rotation;rho=density;beta=ballistic;
             V3 x=approach.R,v=approach.V,h=x.Cross(v);
             energy=v.Dot(v)-2*mu/x.Len;
             if(!(radius>0&&mu>0&&top>0&&soi>radius+top&&beta>0&&rho!=null&&rho.Length>=3&&
-                x.Len>=radius+top&&x.Dot(v)<0&&h.Len>1&&energy>0&&
+                x.Len>=radius+top&&h.Len>1&&(boundPass?energy<0:x.Dot(v)<0&&energy>0)&&
                 TransferMath.Valid(radius+mu+top+soi+beta+spin.Len+energy+h.Len)))
                 throw new ArgumentException("仅供进入引力范围后、大气层外的双曲线来向使用");
             foreach(double d in rho)if(!(d>=0&&TransferMath.Valid(d)))throw new ArgumentException("大气曲线无效");
             var eccentric=v.Cross(h)/mu-x.Unit;
-            peri=eccentric.Unit;along=h.Unit.Cross(peri);
+            peri=boundPass&&eccentric.Len<1e-10?x.Unit:eccentric.Unit;along=h.Unit.Cross(peri);
             CurrentPe=h.Dot(h)/mu/(1+eccentric.Len)-radius;
         }
         double Density(double alt)
@@ -53,14 +53,14 @@ namespace QingLan.Transfers
         internal V3 Aim(double pe)
         {
             double rp=radius+pe,r=origin.R.Len;
-            if(r<rp||rp<=0)throw new ArgumentException("当前高度不足以改瞄该近点");
+            if(energy<=0||r<rp||rp<=0)throw new ArgumentException("当前高度不足以改瞄该近点");
             double speed2=energy+2*mu/r,vt=Math.Sqrt(rp*(rp*energy+2*mu))/r;
             return origin.R.Cross(origin.V).Unit.Cross(origin.R.Unit)*vt
                 -origin.R.Unit*Math.Sqrt(Math.Max(0,speed2-vt*vt))-origin.V;
         }
         internal State Boundary(double pe)
         {
-            if(!(pe>-radius&&pe<top))throw new ArgumentException("近点不在可预报范围");
+            if(!(energy>0&&pe>-radius&&pe<top))throw new ArgumentException("近点不在可预报范围");
             double rp=radius+pe,r=radius+top,e=1+rp*energy/mu,p=rp*(1+e);
             double c=(p/r-1)/e,s=-Math.Sqrt(Math.Max(0,1-c*c));
             V3 x=peri,y=along;
@@ -94,22 +94,23 @@ namespace QingLan.Transfers
             if(!(scale>=0&&step>0&&step<=2&&TransferMath.Valid(scale)))throw new ArgumentException();
             return IntegrateAir(Boundary(pe),pe,scale,step);
         }
-        internal EntryPass FromApoapsis(State ap,double pe,double scale=1,double massRatio=1)
+        internal EntryPass FromApoapsis(State ap,double pe,double scale=1,double massRatio=1,double step=.2)
         {
             double ra=ap.R.Len,rp=radius+pe,r=radius+top;
-            if(!(ra>r&&rp<r&&rp>radius&&massRatio>0&&scale>0))throw new ArgumentException("再次穿越参数无效");
+            if(!(ra>r&&rp<r&&rp>radius&&massRatio>0&&scale>0&&step>0&&step<=2))throw new ArgumentException("再次穿越参数无效");
             double e=(ra-rp)/(ra+rp),p=rp*(1+e),c=(p/r-1)/e,s=-Math.Sqrt(Math.Max(0,1-c*c));
             V3 u=ap.R.Unit*(-1),v=ap.R.Cross(ap.V).Unit.Cross(u);
             State entry=new State((u*c+v*s)*r,(v*(e+c)-u*s)*Math.Sqrt(mu/p));
-            return IntegrateAir(entry,pe,scale/massRatio,.2);
+            return IntegrateAir(entry,pe,scale/massRatio,step);
         }
-        EntryPass IntegrateAir(State input,double pe,double scale,double step)
+        internal EntryPass IntegrateAir(State input,double pe,double scale,double step,Action<double,double,double> sample=null)
         {
             V3 x=input.R,v=input.V;
             var run=new EntryPass{Pe=pe,Minimum=top};
             double k=scale/beta;
             for(double t=0;t<4800;t+=step){
                 double r=x.Len;
+                if(sample!=null){run.Duration=t;run.Exit=new State(x,v);}
                 if(r<=radius){run.Outcome=EntryOutcome.NoExit;return run;}
                 if(t>0&&r>=radius+top&&x.Dot(v)>0){
                     double en=v.Dot(v)-2*mu/r;
@@ -123,6 +124,7 @@ namespace QingLan.Transfers
                     run.Lift=Speed(ra,radius+safeHeight)-h.Len/ra;
                     run.Outcome=EntryOutcome.Captured;return run;
                 }
+                if(sample!=null)sample(Density(r-radius),(v-spin.Cross(x)).Len,step);
                 V3 a=A(x,v,k,run),v2=v+a*(step*.5);
                 V3 b=A(x+v*(step*.5),v2,k,null),v3=v+b*(step*.5);
                 V3 c=A(x+v2*(step*.5),v3,k,null),v4=v+c*step;

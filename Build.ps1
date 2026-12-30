@@ -79,10 +79,18 @@ try {
     if ($LASTEXITCODE) {throw 'Mission checks compilation failed'}
     & "$build\MissionChecks.exe" | Tee-Object Records\Mission\checks.log
     if ($LASTEXITCODE) {throw 'Mission checks failed'}
-    & $compiler /nologo /warnaserror /optimize+ /target:exe "/out:$build\AeroPilotChecks.exe" 'Source\Math\TransferMath.cs' 'Source\Math\CoastArc.cs' 'Source\Math\EntryMath.cs' 'Source\Math\AeroOrbit.cs' 'Source\Math\FiniteBurn.cs' 'Source\Math\PrecisionGuidance.cs' 'Source\Profiles\J5Drag.cs' 'Source\Profiles\J5AirData.cs' 'Source\Math\RepeatPass.cs' 'Source\Steps\AeroStep.cs' 'Source\Engine\FlightDirector.cs' 'Source\Engine\CoastWarp.cs' 'Source\Capabilities\OrbitBounds.cs' 'Tests\ReplayHost.cs' 'Tests\AeroPilotChecks.cs'
+    & $compiler /nologo /warnaserror /optimize+ /target:exe "/out:$build\AeroPilotChecks.exe" 'Source\Math\TransferMath.cs' 'Source\Math\CoastArc.cs' 'Source\Math\EntryMath.cs' 'Source\Math\AeroOrbit.cs' 'Source\Math\FiniteBurn.cs' 'Source\Math\PrecisionGuidance.cs' 'Source\Profiles\J5Drag.cs' 'Source\Profiles\J5AirData.cs' 'Source\Math\RepeatPass.cs' 'Source\Steps\AeroStep.cs' 'Source\Steps\BrakeTrial.cs' 'Source\Engine\FlightDirector.cs' 'Source\Engine\CoastWarp.cs' 'Source\Capabilities\OrbitBounds.cs' 'Tests\ReplayHost.cs' 'Tests\AeroPilotChecks.cs'
     if ($LASTEXITCODE) {throw 'Aero pilot adapter compilation failed'}
     & "$build\AeroPilotChecks.exe" | Tee-Object Records\Mission\pilot.log
     if ($LASTEXITCODE) {throw 'Aero pilot sequences failed'}
+    & $compiler /nologo /warnaserror /optimize+ /target:exe /main:BrakeChecks "/out:$build\BrakeChecks.exe" 'Source\Math\TransferMath.cs' 'Source\Math\CoastArc.cs' 'Source\Math\EntryMath.cs' 'Source\Math\AeroOrbit.cs' 'Source\Math\FiniteBurn.cs' 'Source\Math\PrecisionGuidance.cs' 'Source\Profiles\J5Drag.cs' 'Source\Profiles\J5AirData.cs' 'Source\Math\RepeatPass.cs' 'Source\Steps\AeroStep.cs' 'Source\Steps\BrakeTrial.cs' 'Source\Engine\FlightDirector.cs' 'Source\Engine\CoastWarp.cs' 'Source\Capabilities\OrbitBounds.cs' 'Tests\ReplayHost.cs' 'Tests\AeroPilotChecks.cs' 'Tests\BrakeChecks.cs'
+    if ($LASTEXITCODE) {throw 'Brake trial compilation failed'}
+    & "$build\BrakeChecks.exe" | Tee-Object Records\Mission\brake.log
+    if ($LASTEXITCODE) {throw 'Bound brake sequences failed'}
+    & $compiler /nologo /warnaserror /optimize+ /target:exe "/out:$build\ThermalChecks.exe" 'Tests\ThermalStream.cs' 'Tests\ThermalChecks.cs'
+    if ($LASTEXITCODE) {throw 'Thermal writer compilation failed'}
+    python -B Tests\VerifyThermal.py --selftest "$build\ThermalChecks.exe" | Tee-Object Records\Mission\thermal.log
+    if ($LASTEXITCODE) {throw 'Thermal writer checks failed'}
     & $compiler /nologo /warnaserror /optimize+ /target:exe "/out:$build\J5Checks.exe" 'Source\Math\TransferMath.cs' 'Source\Math\CoastArc.cs' 'Source\Math\EntryMath.cs' 'Source\Math\AeroOrbit.cs' 'Source\Math\PrecisionGuidance.cs' 'Source\Math\FiniteBurn.cs' 'Source\Math\LaunchStack.cs' 'Source\Math\AscentMath.cs' 'Source\Profiles\J5Drag.cs' 'Source\Profiles\J5AirData.cs' 'Source\Math\RepeatPass.cs' 'Tests\J5Checks.cs'
     if ($LASTEXITCODE) {throw 'J5A checks compilation failed'}
     & "$build\J5Checks.exe" | Tee-Object Records\J5A\results.log
@@ -131,7 +139,7 @@ try {
     if ($LASTEXITCODE) {throw 'Joint moon transfer check compilation failed'}
     & "$build\MoonSearchChecks.exe" | Tee-Object Records\Satellite\checks.log
     if ($LASTEXITCODE) {throw 'Joint moon transfer checks failed'}
-    & $compiler /nologo /warnaserror /optimize+ /target:exe /main:MoonPilotChecks "/out:$build\MoonPilotChecks.exe" @shared 'Source\Planning\MoonSearch.cs' 'Source\Math\EntryMath.cs' 'Source\Math\AeroOrbit.cs' 'Source\Math\PrecisionGuidance.cs' 'Source\Profiles\J5AirData.cs' 'Source\Profiles\J5Drag.cs' 'Source\Steps\SatelliteStep.cs' /define:SATELLITE 'Source\Steps\AeroStep.cs' 'Source\Engine\FlightDirector.cs' 'Source\Engine\CoastWarp.cs' 'Source\Capabilities\OrbitBounds.cs' 'Tests\ReplayHost.cs' 'Source\Math\RepeatPass.cs' 'Source\Math\EllipseBurn.cs' 'Tests\MoonSearchChecks.cs' 'Tests\MoonPilotChecks.cs'
+    & $compiler /nologo /warnaserror /optimize+ /target:exe /main:MoonPilotChecks "/out:$build\MoonPilotChecks.exe" @shared 'Source\Planning\MoonSearch.cs' 'Source\Math\EntryMath.cs' 'Source\Math\AeroOrbit.cs' 'Source\Math\PrecisionGuidance.cs' 'Source\Profiles\J5AirData.cs' 'Source\Profiles\J5Drag.cs' 'Source\Steps\SatelliteStep.cs' /define:SATELLITE 'Source\Steps\AeroStep.cs' 'Source\Steps\BrakeTrial.cs' 'Source\Engine\FlightDirector.cs' 'Source\Engine\CoastWarp.cs' 'Source\Capabilities\OrbitBounds.cs' 'Tests\ReplayHost.cs' 'Source\Math\RepeatPass.cs' 'Source\Math\EllipseBurn.cs' 'Tests\MoonSearchChecks.cs' 'Tests\MoonPilotChecks.cs'
     if ($LASTEXITCODE) {throw 'Moon flight adapter compilation failed'}
     & "$build\MoonPilotChecks.exe" trace | Tee-Object Records\Satellite\trace.log | Where-Object {$_ -notmatch '^\[QL'} | Tee-Object Records\Satellite\pilot.log
     if ($LASTEXITCODE) {throw 'Moon flight handover failed'}

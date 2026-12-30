@@ -1,0 +1,7 @@
+﻿vehicle,shield,wet_t,CdA_m2,thrust_kN,isp_s,dragProfile
+Inflatable,inflatable,31.045221,83.6,250,350,Jool:J5Drag
+Capsule,ablative,5.90,2.6,60,345,
+Stack,none,6.80,3.6,120,345,
+Scout,none,1.35,1.45,20,330,
+Satellite,none,1.70,2.7,35,330,
+Tanker,none,12.80,3.6,120,345,

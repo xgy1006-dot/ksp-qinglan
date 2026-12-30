@@ -12,9 +12,11 @@ namespace QingLan.Transfers
             return left>0||TimeWarp.CurrentRateIndex!=0||Ship.packed;
         }
         internal void Rate(int index){if(index!=TimeWarp.CurrentRateIndex)TimeWarp.SetRate(index,true);}
-        internal void Dispose(){Rate(0);if(Input!=null)Input.mainThrottle=0;}
+        internal void Dispose(){Releases++;Rate(0);if(Input!=null)Input.mainThrottle=0;}
         internal void Seal(){}
-        internal void Guard(){}
+        internal bool LostTarget=false;
+        internal int Releases;
+        internal void Guard(){if(LostTarget)throw new InvalidOperationException("目标改变");}
         internal void Describe(FlightSnapshot f){}
     }
     internal abstract class PoweredStep:FlightStep {
@@ -47,6 +49,12 @@ namespace QingLan.Transfers
             host.Check();return host;
         }
 #endif
+        internal static ReplayHost Trial(Vessel v,BrakeTrial trial){
+            return new ReplayHost(v,"air",new AeroRequest{Radius=v.mainBody.Radius+250000,
+                Config=new AeroConfig(true,0,1),Warp=true,Trial=trial});
+        }
+        internal FlightSnapshot View{get{return director.View;}}
+        internal Authority Lease{get{return lease;}}
         internal bool Done{get{return director.View.State==RunState.Completed;}}
         internal string Status{get{return director.View.Status??"";}}
         internal double Wake{get{return Planetarium.t+director.View.Countdown;}}

@@ -5,6 +5,37 @@ namespace QingLan.Transfers
 {
     internal static class Plans
     {
+        internal static FlightPlan BrakeTrial(Vessel v,Func<string> recorderHealth){
+            var body=v.mainBody;
+            if(body.bodyName!="Jool"||v.parts.Count!=16||!J5Vehicle.Matches(v))
+                throw new InvalidOperationException("仅限 Jool 充气盾上面级试验");
+            var parts=v.parts.ToArray();
+            var ids=parts.Select(p=>p.persistentId).ToArray();
+            if(ids.Distinct().Count()!=16)throw new InvalidOperationException("部件标识不唯一");
+            var trial=new BrakeTrial{
+                Health=delegate{
+                    if(v.parts.Count!=parts.Length)return "试验部件丢失";
+                    double electric=0;
+                    for(int i=0;i<parts.Length;i++){
+                        var p=parts[i];
+                        if(p==null||p!=v.parts[i]||p.persistentId!=ids[i])return "试验部件变化";
+                        var charge=p.Resources.Get("ElectricCharge");
+                        if(charge!=null&&charge.flowState)electric+=charge.amount;
+                    }
+                    return electric>0?null:"试验供电不足";
+                },
+                Recorder=recorderHealth,
+                Engine=()=>BurnControl.DeparturePower(v),
+                Budget=delegate{
+                    var a=new VesselAnalysis(v);
+                    a.RequireDrive(.965);
+                    return a.Drive.Budget;
+                },
+                Temperature=(h,bias)=>body.GetTemperature(h)+bias*body.atmosphereTemperatureSunMultCurve.Evaluate((float)h)
+            };
+            return new FlightPlan("试验 · 束缚轨道单圈气刹",new StepSpec("大气捕获",
+                new AeroRequest{Radius=body.Radius+250000,Config=new AeroConfig(true,0,1),Warp=true,Trial=trial}));
+        }
         internal static FlightPlan Separate(ModuleDockingNode port){
             var result=new SeparationRequest{Port=port};
             var plan=new FlightPlan("双舱分离",new StepSpec("双舱分离",result));

@@ -1,0 +1,182 @@
+﻿using System;
+using System.IO;
+using System.Reflection;
+using UnityEngine;
+using QingLan;
+using QingLan.Transfers;
+
+// Standalone experimental assembly. No game writes except telemetry in the test clone.
+// Explicit sandbox, opt-in file and key release. Never starts on addon load.
+[KSPAddon(KSPAddon.Startup.Flight,false)]
+[DefaultExecutionOrder(30000)]
+public sealed class BrakeRecorder : MonoBehaviour {
+    FlightPanel panel;
+    Vessel ship;
+    ThermalStream log;
+    Part[] parts;
+    ModuleCoreHeat[] cores;
+    ModuleReactionWheel[] wheels;
+    ModuleAnimateGeneric shield;
+    FlightIntegrator fi;
+    double heartbeat,first=double.NaN,entry=double.NaN,exit=double.NaN;
+    long step;
+    string error,phase,reason;
+    bool recording,finished,alert,packed,analytic,dry;
+    int phaseId;
+    static double Resource(Part p,string name){var res=p.Resources.Get(name);return res==null?0:res.amount;}
+    string Health(){
+        if(error!=null)return error;
+        if(log==null)return "测温记录器未运行";
+        if(log.Problem!=null)return log.Problem;
+        if(log.Safety!=null)return log.Safety;
+        if(!packed&&!ship.packed&&TimeWarp.CurrentRateIndex==0&&Planetarium.GetUniversalTime()-heartbeat>.15)
+            return "记录器物理心跳中断";
+        return null;
+    }
+    void Arm(){
+        var root=Path.GetFullPath(KSPUtil.ApplicationRootPath);
+        string temp=Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\')+"\\";
+        if(!root.StartsWith(temp,StringComparison.OrdinalIgnoreCase)||HighLogic.SaveFolder!="QLBrake01"||
+           !File.Exists(Path.Combine(root,"QLBrake.enable")))return;
+        ship=FlightGlobals.ActiveVessel;panel=FindObjectOfType<FlightPanel>();
+        if(ship==null||ship.packed||ship.parts.Count!=16||panel==null||TimeWarp.CurrentRateIndex!=0||
+           (panel.Snapshot!=null&&panel.Snapshot.Active)||CheatOptions.IgnoreMaxTemperature||CheatOptions.InfinitePropellant)
+           throw new InvalidOperationException("请核对试验载具、时间倍率和作弊开关");
+        fi=ship.GetComponent<FlightIntegrator>();
+        if(fi==null){
+            var f=typeof(Vessel).GetField("_fi",BindingFlags.NonPublic|BindingFlags.Instance);
+            if(f!=null)fi=f.GetValue(ship) as FlightIntegrator;
+        }
+        if(fi==null)throw new InvalidOperationException("无法确认热积分模式");
+        parts=ship.parts.ToArray();cores=new ModuleCoreHeat[16];wheels=new ModuleReactionWheel[16];
+        shield=parts[1].FindModuleImplementing<ModuleAnimateGeneric>();
+        if(shield==null)throw new InvalidOperationException("无充气盾");
+        var dir=Path.Combine(root,"QLBrakeFlights",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
+        log=new ThermalStream(dir);
+        heartbeat=Planetarium.GetUniversalTime();
+        for(int i=0;i<16;i++){
+            cores[i]=parts[i].FindModuleImplementing<ModuleCoreHeat>();
+            wheels[i]=parts[i].FindModuleImplementing<ModuleReactionWheel>();
+            log.Event(heartbeat,"part\t"+i+"\t"+parts[i].persistentId+"\t"+parts[i].name);
+        }
+        log.Event(heartbeat,"start\t"+ship.id+"\t"+ship.mainBody.bodyName);
+        dry=File.Exists(Path.Combine(root,"QLBrake.dry"));
+        if(dry){
+            if(ship.mainBody.bodyName!="Jool"||ship.altitude<210000||ship.orbit.PeA<210000)
+                throw new InvalidOperationException("真空采样需处于安全大气外轨道");
+            phase="Vacuum";phaseId=1;recording=true;first=heartbeat;
+            log.Event(heartbeat,"phase\t1\tVacuum");
+        }else panel.StartBrakeTrial(Health);
+    }
+    void Update(){
+        if(finished)return;
+        try{
+            if(log==null){
+                if(Input.GetKeyUp(KeyCode.F6))Arm();
+                return;
+            }
+            if(dry){
+                if(Input.GetKeyDown(KeyCode.X)||Input.GetKeyDown(KeyCode.F8))End("cancel");
+                return;
+            }
+            if(panel==null||panel.Snapshot==null||!panel.Snapshot.Active)
+                End(panel==null||panel.Snapshot==null?"detached":panel.Snapshot.State+" "+panel.Snapshot.Status);
+        }catch(Exception ex){Broken(ex);}
+    }
+    void Broken(Exception ex){
+        error="测温记录器故障 "+ex.Message;
+        Debug.LogError(error);End(error);
+    }
+    void End(string reason){
+        finished=true;
+        var stream=log;log=null;
+        if(stream==null)return;
+        try{
+            stream.Event(Planetarium.GetUniversalTime(),"end\t"+reason+"\t"+stream.Written+"\t"+stream.Problem);
+        }finally{stream.Dispose();}
+    }
+    void OnDestroy(){End("destroy");}
+    void OnApplicationQuit(){End("quit");}
+    void FixedUpdate(){
+        if(log==null||FlightDriver.Pause)return;
+        try{Sample();}catch(Exception ex){Broken(ex);}
+    }
+    void Sample(){
+        step++;
+        double ut=heartbeat=Planetarium.GetUniversalTime();
+        var f=panel.Snapshot;
+        if(!dry&&!f.Active)return;
+        if(dry&&(ship.altitude<210000||f!=null&&f.Active)){End("unsafe dry run");return;}
+        if(ship!=FlightGlobals.ActiveVessel||ship.parts.Count!=16){log.Issue("载具切换或部件丢失");if(dry)End("cancel");return;}
+        if(!dry&&(phase!=f.Phase||packed!=ship.packed||analytic!=fi.isAnalytical||alert!=f.AeroAlert||reason!=f.AeroFault)){
+            if(phase!=f.Phase)phaseId++;
+            reason=f.AeroFault;phase=f.Phase;packed=ship.packed;analytic=fi.isAnalytical;alert=f.AeroAlert;
+            log.Event(ut,"phase\t"+phaseId+"\t"+phase+"\tpacked="+packed+"\tanalytic="+analytic+"\talert="+alert+"\t"+f.AeroFault);
+        }
+        if(dry){
+            packed=ship.packed;analytic=fi.isAnalytical;
+            if(log.Problem!=null||ut-first>126){End("incomplete");return;}
+        }
+        // Mandatory high-rate interval with pre/post roll. Rails transitions stay in events.tsv.
+        if(!recording&&double.IsNaN(first)&&((phase=="Coast"&&f.Countdown<=100)||ship.altitude<=200000)){
+            first=ut;recording=true;log.Event(ut,"begin physics");
+        }
+        if(!recording){
+            if(phase=="Entry")log.Issue("未记录入气段");
+            return;
+        }
+        if(ship.altitude<=200000&&double.IsNaN(entry)){
+            entry=ut;
+            if(ut-first<60)log.Issue("入气前有效采样不足 60 秒");
+        }
+        if(ship.altitude>200000&&!double.IsNaN(entry)&&double.IsNaN(exit))exit=ut;
+        var r=log.Row;
+        int j=0;
+        r[j++]=step;r[j++]=ut;r[j++]=TimeWarp.fixedDeltaTime;r[j++]=Time.fixedTime;r[j++]=Time.frameCount;
+        r[j++]=Time.fixedDeltaTime;r[j++]=Time.timeScale;r[j++]=TimeWarp.CurrentRate;r[j++]=TimeWarp.CurrentRateIndex;
+        r[j++]=packed?1:0;r[j++]=analytic?1:0;r[j++]=phaseId;r[j++]=alert?1:0;r[j++]=dry||f.AeroFault==null?0:1;r[j++]=dry?0:f.AeroPeak;
+        r[j++]=ship.altitude;r[j++]=ship.srfSpeed;r[j++]=ship.obt_speed;r[j++]=ship.verticalSpeed;r[j++]=ship.atmDensity;r[j++]=ship.dynamicPressurekPa;
+        var tr=ship.ReferenceTransform;
+        Vector3 flow=((Vector3)ship.srf_velocity).normalized;
+        var local=tr.InverseTransformDirection(flow);
+        var radial=Vector3.ProjectOnPlane((Vector3)(ship.CoMD-ship.mainBody.position),tr.up);
+        r[j++]=Vector3.Angle(tr.up,flow);
+        r[j++]=Math.Atan2(local.z,local.y)*180/Math.PI;
+        r[j++]=radial.sqrMagnitude<1e-8?double.NaN:Vector3.SignedAngle(radial,tr.forward,tr.up);
+        var a=tr.rotation;var w=ship.angularVelocity;
+        r[j++]=a.w;r[j++]=a.x;r[j++]=a.y;r[j++]=a.z;r[j++]=w.x;r[j++]=w.y;r[j++]=w.z;
+        var o=ship.orbit;
+        r[j++]=o.PeA;r[j++]=o.ApA;r[j++]=o.semiMajorAxis;r[j++]=o.eccentricity;r[j++]=o.inclination;r[j++]=o.LAN;
+        r[j++]=o.argumentOfPeriapsis;r[j++]=o.trueAnomaly;r[j++]=ship.GetTotalMass();
+        double lf=0,ox=0,ec=0,mono=0;int active=0;
+        for(int i=0;i<16;i++){
+            var p=parts[i];
+            if(p==null||ship.parts[i]!=p){log.Issue("部件序列改变");return;}
+            lf+=Resource(p,"LiquidFuel");ox+=Resource(p,"Oxidizer");ec+=Resource(p,"ElectricCharge");mono+=Resource(p,"MonoPropellant");
+            if(wheels[i]!=null&&wheels[i].isEnabled)active++;
+        }
+        r[j++]=lf;r[j++]=ox;r[j++]=ec;r[j++]=mono;r[j++]=ship.ActionGroups[KSPActionGroup.RCS]?1:0;
+        r[j++]=ship.ActionGroups[KSPActionGroup.SAS]?1:0;r[j++]=active;r[j++]=ship.ctrlState.mainThrottle;
+        r[j++]=shield.animTime;r[j++]=parts[1].DragCubes.WeightedArea[3];r[j++]=ship.IsControllable?1:0;
+        r[j++]=o.epoch;r[j++]=ship.currentStage;
+        if(j!=ThermalStream.Head)throw new InvalidDataException("frame schema");
+        for(int i=0;i<16;i++){
+            Part p=parts[i];
+            r[j++]=p.persistentId;r[j++]=p.temperature;r[j++]=p.skinTemperature;r[j++]=p.skinUnexposedTemperature;
+            r[j++]=p.maxTemp;r[j++]=p.skinMaxTemp;r[j++]=p.mass;r[j++]=p.GetResourceMass();
+            r[j++]=p.thermalMass;r[j++]=p.skinThermalMass;r[j++]=p.ShieldedFromAirstream?1:0;
+            if(cores[i]==null&&p.name=="rtg")log.Issue("RTG 核心温度不可读");
+            r[j++]=cores[i]==null?double.NaN:cores[i].CoreTemperature;
+            r[j++]=p.exposedArea;r[j++]=p.skinExposedArea;r[j++]=p.radiativeArea;
+            r[j++]=p.thermalConvectionFlux;r[j++]=p.thermalRadiationFlux;r[j++]=p.thermalConductionFlux;
+            r[j++]=p.thermalInternalFlux;r[j++]=p.skinToInternalFlux;r[j++]=p.thermalSkinFlux;r[j++]=p.thermalExposedFlux;
+            r[j++]=wheels[i]==null?double.NaN:(int)wheels[i].wheelState;
+            r[j++]=wheels[i]==null?double.NaN:wheels[i].isEnabled?1:0;
+        }
+        if(j!=r.Length)throw new InvalidDataException("part schema");
+        log.Commit();
+        if(dry&&ut-first>=125){End("Vacuum");return;}
+        if(ut-exit>=120){recording=false;log.Event(ut,"end physics");}
+        else if(ut-first>5100)log.Issue("测温时段超时");
+    }
+}
