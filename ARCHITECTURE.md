@@ -17,6 +17,18 @@ Finish 可附上后继描述，只有总控能插入步骤和移动游标。正�
 
 例如地面返航使用起飞与交会、RCS 接近、接口对接三个步骤。目标已在物理范围时接近步骤直接完成。气捕预检不通过时，允许动力回退的计划返回新的机动请求。指定气捕来向的联合任务仍会拒绝不符的条件。数值控制内部的点火、滑行、纠偏等状态只在当前步骤内有效。
 
+## 无大气到站任务族
+
+`StationSite` 描述同一惯性系的表面初态、天体和被动站。各级湿质量、流量、推力线和预算经 `VacuumStack` 与 `DriveModel` 求得。纯数值层 `StationRoute` 生成连续参考弧，只供制导取样。任务初始时刻为相对时间零，位置与速度均使用 SI 单位。
+
+离线任务的 `StationOrder.Plan()` 生成起飞入轨、转面交会和端口软接触三个平级步骤。`Catalog.RegisterStation` 负责注册，`FlightDirector` 推进计划。步骤通过 `StationBus` 读仿真设备状态，输出扭矩、油门、分级和机体系 RCS 指令，退出清空输出。末段使用 `DockGuidance`、`RcsAllocator` 和脉冲累加。48 个标称及 96 个扰动场景按软接触验收。
+
+游戏入口 `FlightPanel.StartStation()` 调用 `Plans.Station`。总控先执行 `StationFlightStep`，再交接给原有 RCS 接近和接口对接两个步骤。实机与离线共用 StationRoute，游戏端将起飞、级间和转面交会保留在同一控制租约内，避免级间短暂失推时更换控制点。实际飞行以 Vessel、VesselAnalysis 和 LaunchStack 提供状态，按站的实测轨道基底转换惯性参考，借助 Authority 管理万向节、RCS、自动等待与控制释放。分级通过核对动作后的 StageManager 执行。既有地面返航入口仍使用 ReturnWindow。
+
+实机在交会点关闭主机油门，使用 RCS 保持站外距离并调整姿态。要求双方各有一个可用端口，主动船端口朝前。质心距离须在 60–220 m 内，端口轴角 ≤4°、相对角速率 ≤0.04 rad/s 和相对速度 ≤0.15 m/s 须连续满足至少 1 s，才交给近距步骤。8 m 等待由 `FlightPanel.Confirm()` 放行，`PortStep` 检测两船实际合并。
+
+`Tests/StationLive.cs.txt` 调用实验接口，`Tests/VerifyStation.py` 独立核对存档。Mun 极区至赤道站已在预对准改动前实飞。Minmus 高纬至 155° 逆行站在加入预对准后实飞通过。该入口未接入常规面板。尚未实飞验证有大气起飞到站、跨天体到站及任意两艘在轨飞船的通用交会对接。
+
 ## 扩展与验证
 
 1. 在 Source/Steps 添加继承 FlightStep 的类，实现 Enter 和 Tick。需要时实现 Fly、Describe、Command、Exit。用 Lease 取得设备，使用 Finish 或 Fail 报告结果。禁止存储或调用其他步骤。

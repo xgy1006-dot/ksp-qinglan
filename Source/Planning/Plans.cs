@@ -21,6 +21,12 @@ namespace QingLan.Transfers
             plan.Steps.Add(new StepSpec("RCS 接近",req));
             plan.Steps.Add(new StepSpec("接口对接",req));
         }
+        internal static FlightPlan Station(Vessel v){
+            var target=ReturnSurvey.FindMother(v);
+            var plan=new FlightPlan("无大气到站",new StepSpec("地面至轨道站",target));
+            Docking(plan,target,false,false,true);
+            return plan;
+        }
         internal static FlightPlan Return(ReturnSurvey p,bool auto){
             var plan=new FlightPlan("地面返航",new StepSpec("起飞与交会",p)){Budget=p.Budget};
             Docking(plan,p.Mother,auto,p.Cooperate,false);

@@ -22,6 +22,10 @@ namespace QingLan
             director.Start(plan);
             runtime=true;transferOpen=true;assistOpen=false;announced=false;
         }
+        public void StartStation(){
+            if(Running||ship==null)throw new InvalidOperationException("载具不可用或已有任务");
+            StartPlan(Plans.Station(ship));
+        }
         public void StartReturn(bool autoDock,bool cooperate){
             if(Running||ship==null)throw new InvalidOperationException("载具不可用或已有任务");
             StartPlan(Plans.Return(new ReturnSurvey(ship){Cooperate=cooperate},autoDock));

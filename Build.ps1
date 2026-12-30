@@ -107,6 +107,11 @@ try {
     if ($LASTEXITCODE) {throw 'Return checks compilation failed'}
     & "$build\ReturnChecks.exe" | Tee-Object Records\Return\checks.log
     if ($LASTEXITCODE) {throw 'Return checks failed'}
+    & $compiler /nologo /warnaserror /optimize+ /define:STATION_REPLAY "/out:$build\StationChecks.exe" Source\Engine\FlightDirector.cs Source\Engine\Catalog.cs Source\Math\TransferMath.cs Source\Math\FiniteBurn.cs Source\Capabilities\VehicleModel.cs Source\Math\RcsAllocator.cs Source\Math\DockGuidance.cs Source\Math\StationRoute.cs Source\Steps\StationSteps.cs Tests\StationChecks.cs Tests\StationReference.cs Tests\StationFaults.cs
+    if ($LASTEXITCODE) {throw 'Station checks compilation failed'}
+    New-Item -ItemType Directory -Force 'Records\LaunchDock\Phase1' | Out-Null
+    & "$build\StationChecks.exe" | Tee-Object Records\LaunchDock\Phase1\checks.log | Where-Object {$_ -match '^(PASS|FAIL|passed)'}
+    if ($LASTEXITCODE) {throw 'Surface to station checks failed'}
     & $compiler /nologo /warnaserror /optimize+ /target:exe "/out:$build\AscentChecks.exe" 'Source\Math\TransferMath.cs' 'Source\Math\FiniteBurn.cs' 'Source\Math\PrecisionGuidance.cs' 'Source\Math\CoastArc.cs' 'Source\Math\LaunchStack.cs' 'Source\Math\AscentMath.cs' 'Tests\AscentChecks.cs'
     if ($LASTEXITCODE) {throw 'Ascent checks compilation failed'}
     & "$build\AscentChecks.exe" | Tee-Object Records\Ascent\checks.log

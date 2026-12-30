@@ -5,6 +5,7 @@ namespace QingLan.Transfers
 {
     internal static class Catalog
     {
+#if !STATION_REPLAY
         internal static FlightStepCatalog Build(){
             var c=new FlightStepCatalog();
             c.Add<SeparationStep>("双舱分离");
@@ -21,7 +22,15 @@ namespace QingLan.Transfers
             c.Add<PortStep>("接口对接");
             c.Add<LegPlanningStep>("航段重算");
             c.Add<LegReviewStep>("航段验收");
+            c.Add<StationFlightStep>("地面至轨道站");
+            RegisterStation(c);
             return c;
+        }
+#endif
+        internal static void RegisterStation(FlightStepCatalog c){
+            c.Add<StationLiftStep>("空间站发射");
+            c.Add<StationInterceptStep>("轨道面与相位");
+            c.Add<StationContactStep>("端口软接触");
         }
     }
 }

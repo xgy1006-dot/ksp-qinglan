@@ -31,7 +31,7 @@ namespace QingLan.Transfers
         internal string Boundary="";
         internal int First;
         static void Require(bool ok,string reason){if(!ok)throw new ArgumentException(reason);}
-        internal static LaunchStack Read(PadPart[] p,int top)
+        internal static LaunchStack Read(PadPart[] p,int top,double vacuumGravity=0)
         {
             Require(p.Length>0&&p.Length<3000&&top>=0&&top<100,"无有效发射级");
             Require(p.Count(a=>a.Parent<0)==1&&p.Any(a=>a.Action==PadAction.Control),"缺少控制舱或根节点");
@@ -95,7 +95,7 @@ namespace QingLan.Transfers
             }
             Require(stack.Stages.Count>0,stack.Boundary!=""?stack.Boundary:"没有可用级");
             var first=stack.Stages[0];
-            Require(first.TWR>1.08,"起飞推重比不足 1.08");
+            Require((vacuumGravity>0?first.Thrust/(first.Start*vacuumGravity):first.TWR)>1.08,"起飞推重比不足 1.08");
             stack.CdA=Math.Max(.4,Math.Min(30,7.833*Math.Pow(first.Start/302.325,2.0/3)));
             return stack;
         }

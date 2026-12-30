@@ -1,0 +1,807 @@
+ship = Polaris
+version = 1.12.5
+description = Vacuum station shuttle / two isolated Terrier stages
+type = VAB
+size = 3.5,7.8,3.5
+persistentId = 3801234999
+rot = 0,0,0,1
+missionFlag = Squad/Flags/default
+vesselType = Probe
+PART
+{
+ part = dockingPort2_4143200101
+ partName = Part
+ persistentId = 3798001001
+ pos = 0.00000000,10.00000000,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,10.00000000,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ link = probeStackSmall_4143200102
+ attN = bottom,probeStackSmall_4143200102_0|0|0
+ MODULE
+ {
+  name = ModuleDockingNode
+  stagingEnabled = False
+  crossfeed = False
+ }
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = probeStackSmall_4143200102
+ partName = Part
+ persistentId = 3798001002
+ pos = 0.00000000,9.89999962,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.10000038,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ link = batteryBank_4143200103
+ attN = bottom,batteryBank_4143200103_0|-0.1|0
+ attN = top,dockingPort2_4143200101_0|0.1|0
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = batteryBank_4143200103
+ partName = Part
+ persistentId = 3798001003
+ pos = 0.00000000,9.68914413,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.21085548,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ link = advSasModule_4143200104
+ attN = top,probeStackSmall_4143200102_0|0.1108553|0
+ attN = bottom,advSasModule_4143200104_0|-0.1108553|0
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = advSasModule_4143200104
+ partName = Part
+ persistentId = 3798001004
+ pos = 0.00000000,9.37926292,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.30988121,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ link = RCSFuelTank_4143200105
+ attN = top,batteryBank_4143200103_0|0.1990267|0
+ attN = bottom,RCSFuelTank_4143200105_0|-0.1990267|0
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = RCSFuelTank_4143200105
+ partName = Part
+ persistentId = 3798001005
+ pos = 0.00000000,8.89493370,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.48432922,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ link = fuelTank_4143200106
+ link = rtg_4143200116
+ link = rtg_4143200117
+ attN = top,advSasModule_4143200104_0|0.2853027|0
+ attN = bottom,fuelTank_4143200106_0|-0.2853027|0
+ RESOURCE
+ {
+  name = MonoPropellant
+  amount = 75
+  maxAmount = 120
+  flowState = True
+  isTweakable = True
+  hideFlow = False
+ }
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = fuelTank_4143200106
+ partName = Part
+ persistentId = 3798001006
+ pos = 0.00000000,7.62790489,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-1.26702881,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ link = liquidEngine3.v2_4143200107
+ link = RCSBlock.v2_4143200109
+ link = RCSBlock.v2_4143200111
+ link = RCSBlock.v2_4143200113
+ link = RCSBlock.v2_4143200115
+ attN = top,RCSFuelTank_4143200105_0|0.981725|0
+ attN = bottom,liquidEngine3.v2_4143200107_0|-0.9125|0
+ RESOURCE
+ {
+  name = LiquidFuel
+  amount = 180
+  maxAmount = 180
+  flowState = True
+  isTweakable = True
+  hideFlow = False
+ }
+ RESOURCE
+ {
+  name = Oxidizer
+  amount = 220
+  maxAmount = 220
+  flowState = True
+  isTweakable = True
+  hideFlow = False
+ }
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = liquidEngine3.v2_4143200107
+ partName = Part
+ persistentId = 3798001007
+ pos = 0.00000000,6.71540451,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.91250038,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = 0
+ resPri = 0
+ dstg = 0
+ sidx = 0
+ sqor = 0
+ sepI = 0
+ attm = 0
+ link = Decoupler.1_4232101017
+ attN = top,fuelTank_4143200106_0|0|0
+ attN = bottom,Decoupler.1_4232101017_0|-0.83|0
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = Decoupler.1_4232101017
+ partName = Part
+ persistentId = 2878602017
+ pos = 0.00000000,5.83540451,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.88000000,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = 1
+ resPri = 0
+ dstg = 1
+ sidx = 0
+ sqor = 1
+ sepI = 1
+ attm = 0
+ link = fuelTank_4232101018
+ attN = top,liquidEngine3.v2_4143200107_0|0.05|0
+ attN = bottom,fuelTank_4232101018_0|-0.05|0
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = fuelTank_4232101018
+ partName = Part
+ persistentId = 2878602018
+ pos = 0.00000000,4.80367951,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-1.03172500,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 1
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ link = liquidEngine3.v2_4232101019
+ link = landingLeg1-2_4143200108
+ link = landingLeg1-2_4143200110
+ link = landingLeg1-2_4143200112
+ link = landingLeg1-2_4143200114
+ attN = top,Decoupler.1_4232101017_0|0.981725|0
+ attN = bottom,liquidEngine3.v2_4232101019_0|-0.9125|0
+ RESOURCE
+ {
+  name = LiquidFuel
+  amount = 34.2
+  maxAmount = 180
+  flowState = True
+  isTweakable = True
+  hideFlow = False
+ }
+ RESOURCE
+ {
+  name = Oxidizer
+  amount = 41.8
+  maxAmount = 220
+  flowState = True
+  isTweakable = True
+  hideFlow = False
+ }
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = liquidEngine3.v2_4232101019
+ partName = Part
+ persistentId = 2878602019
+ pos = 0.00000000,3.89117951,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.91250000,0.00000000
+ rot = 0,0,0,1
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0,1
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = 2
+ resPri = 0
+ dstg = 2
+ sidx = 0
+ sqor = 0
+ sepI = 0
+ attm = 0
+ attN = top,fuelTank_4232101018_0|0|0
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = landingLeg1-2_4143200108
+ partName = Part
+ persistentId = 3798001008
+ pos = 0.00000000,4.06867951,0.81599998
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.73500000,0.81599998
+ rot = -0.300705791,0,0,0.953716934
+ attRot = 0,0,0,1
+ attRot0 = -0.300705791,0,0,0.953716934
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 1
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4232101018
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = RCSBlock.v2_4143200109
+ partName = Part
+ persistentId = 3798001009
+ pos = 0.49992448,7.90790558,-0.49992448
+ attPos = 0,0,0
+ attPos0 = 0.49992448,0.28000069,-0.49992448
+ rot = 0,0.382683456,0,0.923879564
+ attRot = 0,0,0,1
+ attRot0 = 0,0.382683456,0,0.923879564
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4143200106
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = landingLeg1-2_4143200110
+ partName = Part
+ persistentId = 3798001010
+ pos = 0.81599998,4.06867951,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.81599998,-0.73500000,0.00000000
+ rot = -0.212631106,0.674379706,0.212631106,0.674379706
+ attRot = 0,0,0,1
+ attRot0 = -0.212631106,0.674379706,0.212631106,0.674379706
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 1
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4232101018
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = RCSBlock.v2_4143200111
+ partName = Part
+ persistentId = 3798001011
+ pos = -0.49992448,7.90790558,-0.49992448
+ attPos = 0,0,0
+ attPos0 = -0.49992448,0.28000069,-0.49992448
+ rot = 0,0.923879564,0,0.382683456
+ attRot = 0,0,0,1
+ attRot0 = 0,0.923879564,0,0.382683456
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4143200106
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = landingLeg1-2_4143200112
+ partName = Part
+ persistentId = 3798001012
+ pos = 0.00000000,4.06867951,-0.81599998
+ attPos = 0,0,0
+ attPos0 = 0.00000000,-0.73500000,-0.81599998
+ rot = 0,0.953716934,0.300705791,0
+ attRot = 0,0,0,1
+ attRot0 = 0,0.953716934,0.300705791,0
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 1
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4232101018
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = RCSBlock.v2_4143200113
+ partName = Part
+ persistentId = 3798001013
+ pos = -0.49992448,7.90790558,0.49992448
+ attPos = 0,0,0
+ attPos0 = -0.49992448,0.28000069,0.49992448
+ rot = 0,0.923879564,0,-0.382683456
+ attRot = 0,0,0,1
+ attRot0 = 0,0.923879564,0,-0.382683456
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4143200106
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = landingLeg1-2_4143200114
+ partName = Part
+ persistentId = 3798001014
+ pos = -0.81599998,4.06867951,0.00000000
+ attPos = 0,0,0
+ attPos0 = -0.81599998,-0.73500000,0.00000000
+ rot = 0.212631106,0.674379706,0.212631106,-0.674379706
+ attRot = 0,0,0,1
+ attRot0 = 0.212631106,0.674379706,0.212631106,-0.674379706
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 1
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4232101018
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = RCSBlock.v2_4143200115
+ partName = Part
+ persistentId = 3798001015
+ pos = 0.49992448,7.90790558,0.49992448
+ attPos = 0,0,0
+ attPos0 = 0.49992448,0.28000069,0.49992448
+ rot = 0,0.382683456,0,-0.923879564
+ attRot = 0,0,0,1
+ attRot0 = 0,0.382683456,0,-0.923879564
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,fuelTank_4143200106
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = rtg_4143200116
+ partName = Part
+ persistentId = 3798001016
+ pos = 0.94000000,8.89493370,0.00000000
+ attPos = 0,0,0
+ attPos0 = 0.94000000,0.00000000,0.00000000
+ rot = 0,0,-0.707106829,0.707106829
+ attRot = 0,0,0,1
+ attRot0 = 0,0,-0.707106829,0.707106829
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,RCSFuelTank_4143200105
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
+PART
+{
+ part = rtg_4143200117
+ partName = Part
+ persistentId = 3798001017
+ pos = -0.94000000,8.89493370,0.00000000
+ attPos = 0,0,0
+ attPos0 = -0.94000000,0.00000000,0.00000000
+ rot = 0,0,0.707106829,0.707106829
+ attRot = 0,0,0,1
+ attRot0 = 0,0,0.707106829,0.707106829
+ mir = 1,1,1
+ symMethod = Radial
+ autostrutMode = Off
+ rigidAttachment = True
+ modCost = 0
+ modMass = 0
+ modSize = 0,0,0
+ istg = -1
+ resPri = 0
+ dstg = 0
+ sidx = -1
+ sqor = -1
+ sepI = 0
+ attm = 0
+ srfN = srfAttach,RCSFuelTank_4143200105
+ EVENTS
+ {
+ }
+ ACTIONS
+ {
+ }
+ PARTDATA
+ {
+ }
+}
