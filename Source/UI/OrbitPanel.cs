@@ -233,9 +233,14 @@ namespace QingLan
             Label(15,221,225,27,"通用发射   停泊 "+padKm+" km",15,Aqua);
             if(Key(233,221,72,27,"−10")){padKm=Math.Max(80,padKm-10);padPreview=null;}
             if(Key(312,221,72,27,"+10")){padKm=Math.Min(160,padKm+10);padPreview=null;}
-            if(Key(15,256,171,30,"分析火箭和上升轨迹",true)){
+            if(Key(386,221,65,27,"常规")){
                 padPreview=null;padConfirm=false;padStation=null;
                 try{padPreview=new PadSurvey(ship,padKm*1000.0);note="向东发射 · 含自动分级 · X 中止";}
+                catch(Exception e){note=e.Message;}
+            }
+            if(Key(15,256,171,30,"优化上升 · 向东",true)){
+                padPreview=null;padConfirm=false;padStation=null;
+                try{padPreview=new PadSurvey(ship,padKm*1000.0,true);note="优化预估 · 阻力损失 "+padPreview.Forecast.Drag.ToString("F0")+" m/s · X 中止";}
                 catch(Exception e){note=e.Message;}
             }
             if(padPreview==null){Label(15,306,425,25,"分析不会点火。支持赤道发射台串联液体火箭。",14,Muted);return;}
@@ -243,7 +248,7 @@ namespace QingLan
             var a=padPreview.Plan;var s=stack.Stages[0];
             Label(15,298,425,24,string.Format("起飞 {0:F2} t    推重比 {1:F2}    可识别 {2} 级",s.Start,s.TWR,stack.Stages.Count),14,Pale);
             Label(15,325,425,24,string.Format("预计 {0:F0} m/s    峰值动压 {1:F1} kPa",a.DV,a.PeakQ),14,Pale);
-            Label(15,352,425,24,string.Format("转弯 {0:F0} m/s     第 {1} 级圆化     预计用时 {2}",a.Turn,a.Final+1,Interval(a.AscentTime)),14,Pale);
+            Label(15,352,425,24,string.Format("转弯 {0:F0} m/s     第 {1} 级圆化     预计用时 {2}",a.Turn,a.Final+1,Interval(a.Optimized?padPreview.Forecast.Time:a.AscentTime)),14,Pale);
             var aim=FlightGlobals.fetch.VesselTarget;
             var station=aim==null?null:aim.GetVessel();
             if(padStation!=null&&station!=padStation){padStation=null;padConfirm=false;}
@@ -258,7 +263,7 @@ namespace QingLan
                     catch(Exception e){padStation=null;padConfirm=false;note=e.Message;}
                 }
             }else Label(15,381,425,26,padConfirm?"确认后将自动点火、分级并圆化。":"按当前级保留载荷。未验证偏心、助推和并联供油。",13,Amber);
-            if(Key(198,256,241,30,padConfirm?(padStation==null?"确认接管 · 5 秒后点火":"确认按窗口发射"):"自动发射至停泊轨道",true)){
+            if(Key(198,256,241,30,padConfirm?(padStation==null?"确认接管 · 5 秒后点火":"确认按窗口发射"):(a.Optimized?"优化发射至停泊轨道":"自动发射至停泊轨道"),true)){
                 if(padConfirm){
                     padConfirm=false;
                     try{

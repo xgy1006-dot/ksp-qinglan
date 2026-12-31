@@ -1,0 +1,110 @@
+﻿using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+using QingLan;
+using QingLan.Transfers;
+
+[KSPAddon(KSPAddon.Startup.MainMenu,true)]
+public class ClimbLive:MonoBehaviour {
+    const string Folder="QLAscent02";
+    string output;
+    void Log(string s){File.AppendAllText(output+"track.log",DateTime.UtcNow.ToString("O")+" "+Planetarium.GetUniversalTime().ToString("F3")+" "+s+"\n");}
+    void Save(string label){
+        if(HighLogic.SaveFolder!=Folder)throw new InvalidOperationException("wrong sandbox");
+        GamePersistence.SaveGame(label,Folder,SaveMode.OVERWRITE);
+    }
+    void Shot(string name){ScreenCapture.CaptureScreenshot(output+name+".png");}
+    IEnumerator Start(){
+        if(!KSPUtil.ApplicationRootPath.Contains("QLAscent_61ad8bb")||
+            Array.IndexOf(Environment.GetCommandLineArgs(),"-QLAscent")<0)yield break;
+        DontDestroyOnLoad(this);
+        output=Path.Combine(KSPUtil.ApplicationRootPath,"Climb02")+"/";Directory.CreateDirectory(output);
+        Application.runInBackground=true;Screen.SetResolution(1440,900,false);
+        yield return new WaitForSecondsRealtime(3);
+        HighLogic.SaveFolder=Folder;
+        var blank=GamePersistence.LoadGame("blank",Folder,true,false);
+        blank.AddProtoScenarioModule(typeof(AlarmClockScenario),new[]{GameScenes.SPACECENTER,GameScenes.FLIGHT});
+        HighLogic.CurrentGame=blank;blank.startScene=GameScenes.SPACECENTER;blank.Start();
+        while(HighLogic.LoadedScene!=GameScenes.SPACECENTER)yield return null;
+        yield return new WaitForSecondsRealtime(4);
+        FlightDriver.StartWithNewLaunch(KSPUtil.ApplicationRootPath+"saves/"+Folder+"/Ships/VAB/Halo-2.craft","Squad/Flags/default","LaunchPad",new VesselCrewManifest());
+        while(!HighLogic.LoadedSceneIsFlight||!FlightGlobals.ready)yield return null;
+        yield return new WaitForSecondsRealtime(6);
+        foreach(var tool in FindObjectsOfType<ManeuverTool>())tool.enabled=false;
+        if(MapView.MapIsEnabled)MapView.ExitMapView();
+        var panel=UnityEngine.Object.FindObjectOfType<FlightPanel>();
+        var v=FlightGlobals.ActiveVessel;
+        if(v.vesselName!="Halo-2"||HighLogic.SaveFolder!=Folder)yield break;
+        Log("pad "+v.GetTotalMass()+" stage="+v.currentStage);
+        Save("before");Shot("pad");
+        FlightInputHandler.state.mainThrottle=0;
+        var asm=typeof(FlightPanel).Assembly;
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        try{
+            foreach(var p in v.parts){
+                var raw=asm.GetType("QingLan.Transfers.VesselAnalysis").GetMethod("Read",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{p,v.parts.ToArray(),v});
+                Log(p.name+" "+p.inverseStage+" "+raw.GetType().GetField("Action",flags).GetValue(raw)+" cross="+p.fuelCrossFeed+" cubes="+string.Join(",",p.DragCubes.WeightedArea.Select(x=>x.ToString()).ToArray())+" occ="+string.Join(",",p.DragCubes.AreaOccluded.Select(x=>x.ToString()).ToArray()));
+                foreach(PartModule m in p.Modules){
+                    if(m.IsStageable())Log("stageable "+m.moduleName+" "+m.stagingEnabled);
+                    var e=m as ModuleEngines;
+                    if(e!=null)Log("engine "+e.EngineIgnited+" "+e.independentThrottle+" "+e.throttleLocked+" "+e.useEngineResponseTime+" "+e.useThrustCurve+" "+e.minThrust+" "+e.atmChangeFlow+" prop="+e.propellants.Count+" axis="+Vector3.Dot(-e.thrustTransforms[0].forward,v.ReferenceTransform.up)+" "+string.Join(" ",e.propellants.Select(x=>x.name+"="+x.ratio).ToArray()));
+                }
+            }
+            foreach(var p in v.parts)
+                Log("cube "+p.name+" Cd="+string.Join(",",p.DragCubes.WeightedDrag.Select(x=>x.ToString("R")).ToArray()));
+            var type=asm.GetType("QingLan.Transfers.PadSurvey");
+            bool opt=Array.IndexOf(Environment.GetCommandLineArgs(),"-Opt")>=0;
+            var survey=Activator.CreateInstance(type,flags,null,opt?new object[]{v,100000d,true}:new object[]{v,100000d},null);
+            var data=type.GetField("Plan",flags).GetValue(survey);
+            foreach(var f in data.GetType().GetFields(flags))Log(f.Name+"="+f.GetValue(data));
+            var method=asm.GetType("QingLan.Transfers.Plans").GetMethod("Pad",BindingFlags.Static|BindingFlags.NonPublic);
+            var steps=Array.CreateInstance(method.ReturnType,1);
+            steps.SetValue(method.Invoke(null,new object[]{survey,5d,1d}),0);
+            var plan=Activator.CreateInstance(asm.GetType("QingLan.Transfers.FlightPlan"),flags,null,new object[]{"发射入轨",steps},null);
+            typeof(FlightPanel).GetMethod("StartPlan",flags).Invoke(panel,new[]{plan});
+        }catch(Exception ex){Log("driver "+ex);Application.Quit();yield break;}
+        engines=v.FindPartModulesImplementing<ModuleEngines>().ToArray();
+        trace=new StreamWriter(output+"flight.csv");
+        trace.WriteLine("ut,h,air,u,obt,ap,pe,inc,q,mach,mass,thrust,drag,stage,pitch,aoa,throttle,dv,dragDv,pressure");
+        double start=Planetarium.GetUniversalTime(),last=0;string phase="",lastObserved="";bool climbing=false,burning=false;
+        while(panel.Snapshot.Active&&Planetarium.GetUniversalTime()-start<1100){
+            var s=panel.Snapshot;double now=Planetarium.GetUniversalTime();
+            string observed="ctrl="+v.IsControllable+" level="+v.CurrentControlLevel+" packed="+v.packed+
+                " index="+TimeWarp.CurrentRateIndex+" map="+MapView.MapIsEnabled+" focus="+Application.isFocused;
+            if(observed!=lastObserved){Log(observed);lastObserved=observed;}
+            if(!climbing&&v.altitude>6500){Shot("climb");climbing=true;}
+            if(!burning&&v.altitude>90000&&v.ctrlState.mainThrottle>.01f){Shot("circular");burning=true;}
+            if(s.Status!=phase||now-last>=5){
+                Log(s.State+" "+s.Status+" "+string.Join(" | ",s.Rows));
+                if(s.Status!=phase){phase=s.Status;Shot("stage-"+Math.Round(now-start));}
+                last=now;trace.Flush();
+            }
+            yield return null;
+        }
+        trace.Dispose();trace=null;
+        if(panel.Snapshot.Active)panel.Abort();
+        yield return new WaitForSecondsRealtime(2);
+        Shot("terminal");
+        v=FlightGlobals.ActiveVessel;
+        Log("terminal "+panel.Snapshot.State+" input="+panel.InputSubscriptions+" parts="+v.parts.Count+" sas="+v.ActionGroups[KSPActionGroup.SAS]+" rcs="+v.ActionGroups[KSPActionGroup.RCS]+" throttle="+v.ctrlState.mainThrottle);
+        Save("terminal");
+        yield return new WaitForSecondsRealtime(2);
+        Application.Quit();
+    }
+    StreamWriter trace; ModuleEngines[] engines;double dv,dragDv;
+    void FixedUpdate(){
+        if(trace==null)return;
+        var v=FlightGlobals.ActiveVessel;
+        if(v==null)return;
+        if(!v.IsControllable||v.packed||TimeWarp.CurrentRateIndex!=0)
+            Log("physics ctrl="+v.IsControllable+" packed="+v.packed+" index="+TimeWarp.CurrentRateIndex);
+        double thrust=0,drag=0,m=v.GetTotalMass();
+        foreach(var e in engines)if(e!=null&&e.part.vessel==v)thrust+=e.finalThrust;
+        foreach(var p in v.parts)drag+=p.dragScalar;
+        dv+=thrust/m*TimeWarp.fixedDeltaTime;dragDv+=drag/m*TimeWarp.fixedDeltaTime;
+        trace.WriteLine(string.Join(",",new object[]{Planetarium.GetUniversalTime(),v.altitude,v.srfSpeed,v.verticalSpeed,v.obt_speed,v.orbit.ApA,v.orbit.PeA,v.orbit.inclination,v.dynamicPressurekPa,v.mach,m,thrust,drag,v.currentStage,90-Vector3.Angle(v.ReferenceTransform.up,v.upAxis),Vector3.Angle(v.ReferenceTransform.up,v.srf_velocity),v.ctrlState.mainThrottle,dv,dragDv,v.staticPressurekPa}));
+    }
+}

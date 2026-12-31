@@ -128,6 +128,14 @@ try {
     if ($LASTEXITCODE) {throw 'Ascent checks compilation failed'}
     & "$build\AscentChecks.exe" | Tee-Object Records\Ascent\checks.log
     if ($LASTEXITCODE) {throw 'Ascent checks failed'}
+    $climbFiles = 'TransferMath','FiniteBurn','PrecisionGuidance','CoastArc','LaunchStack','AscentMath','ClimbCurves','ClimbDrag','ClimbModel','ClimbOptimizer' |
+        ForEach-Object { "Source\Math\$_.cs" }
+    & $compiler /nologo /warnaserror /optimize+ /main:ClimbChecks "/out:$build\ClimbChecks.exe" @climbFiles Tests\AscentChecks.cs Tests\ClimbChecks.cs
+    if ($LASTEXITCODE) {throw 'Optimized climb compilation failed'}
+    New-Item -ItemType Directory -Force 'Records\AscentGeneral' | Out-Null
+    & "$build\ClimbChecks.exe" | Set-Content -Encoding UTF8 'Records\AscentGeneral\grid.csv'
+    if ($LASTEXITCODE) {throw 'Optimized climb checks failed'}
+    Write-Host 'PASS ClimbChecks: 18 ascents + 72 corners'
     & $compiler /nologo /warnaserror /optimize+ /target:exe "/out:$build\DepartureChecks.exe" @shared 'Tests\DepartureChecks.cs'
     if ($LASTEXITCODE) {throw 'Departure checks compilation failed'}
     & "$build\DepartureChecks.exe" | Tee-Object Records\Capture\departure.log

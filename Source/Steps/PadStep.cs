@@ -17,7 +17,7 @@ namespace QingLan.Transfers
         Part[] parts;
         PadPart[] snapshot;
         ModuleEngines[] firing=new ModuleEngines[0];
-        double stamp,last,checkAt;
+        double stamp,last,checkAt,nextHeat;
         int index,next;
         bool separating,started,coast,coastStage;
         float throttle;
@@ -33,6 +33,7 @@ namespace QingLan.Transfers
         internal override void Describe(FlightSnapshot f){
             base.Describe(f);
             f.Add("峰值动压 {0:F1} kPa   峰值加速度 {1:F2} g",PeakQ,PeakG);
+            if(Plan.Optimized)f.Add("优化上升 · 预计 Δv {0:F0}   阻力 {1:F0}   已用 {2:F0}",Plan.DV,survey.Forecast.Drag,Used);
             Telemetry.Motor(f,Circular);
         }
         void Activate(PadStage upcoming)
@@ -54,7 +55,7 @@ namespace QingLan.Transfers
             foreach(var p in Ship.parts){
                 if(p.inverseStage!=next)continue;
                 int staged=0;
-                foreach(PartModule module in p.Modules)if(module.stagingEnabled&&module.IsStageable())staged++;
+                foreach(PartModule module in p.Modules)if(module.stagingEnabled&&module.IsStageable()&&!VesselAnalysis.EngineShroud(module))staged++;
                 Require(staged==(expected.Contains(p)?1:0),"检测到分级动作变动");
             }
             bool light=next==upcoming.Index;
@@ -81,7 +82,7 @@ namespace QingLan.Transfers
         }
         void Separate(bool forCircle)
         {
-            Require(index+1<Stack.Stages.Count&&index<Plan.Final,"当前级燃料不足，禁止进入载荷分级");
+            Require(index+1<Stack.Stages.Count&&index<Math.Max(Plan.Final,Plan.LastAuthorized),"当前级燃料不足，禁止进入载荷分级");
             separating=true;coastStage=forCircle;throttle=0;checkAt=Now+.12;
         }
         internal override void Tick()
@@ -91,6 +92,18 @@ namespace QingLan.Transfers
             Require(t-Liftoff<1400&&Ship.altitude>0&&Ship.IsControllable,"上升超时或失控");
             if(!started){survey.Validate();Activate(Stack.Stages[0]);return;}
 
+            if(Plan.Optimized&&Ship.altitude<70000){
+                if(t>=nextHeat){
+                    nextHeat=t+.25;
+                    foreach(var part in Ship.parts)
+                        Require(part.temperature<.8*part.maxTemp&&part.skinTemperature<.8*part.skinMaxTemp,
+                            "优化上升部件温度已达温限 80%");
+                }
+                Require(Ship.dynamicPressurekPa<=40&&PeakG<=3.5,"优化上升动压或推力加速度超限");
+                Require(Ship.dynamicPressurekPa<=5||Vector3.Angle(Ship.ReferenceTransform.up,Ship.srf_velocity)<=8,"优化上升攻角超过 8°");
+                Require(Ship.srfSpeed<=2700&&Math.Sqrt(Math.Max(0,Ship.atmDensity))*Math.Pow(Ship.srfSpeed,3)<=650e6,
+                    "优化上升空速或热流代理超限");
+            }
             if(t-stamp<1.4)return;
             Require(Ship.currentStage==next+1,"分级未执行");
             if(separating){
@@ -148,7 +161,8 @@ namespace QingLan.Transfers
                 return;
             }
             double q=Ship.dynamicPressurekPa;
-            double pitch=AscentMath.Pitch(Plan,Ship.srfSpeed,Ship.verticalSpeed,q)*Math.PI/180;
+            double pitch=(Plan.Optimized?ClimbModel.Pitch(Plan,Ship.srfSpeed,Ship.verticalSpeed,q):
+                AscentMath.Pitch(Plan,Ship.srfSpeed,Ship.verticalSpeed,q))*Math.PI/180;
             if(coast)pitch=Math.Atan2(Ship.verticalSpeed,Math.Max(1,Ship.srfSpeed));
             Transform tr=Ship.ReferenceTransform;
             Vector3 aim=Ship.upAxis*Math.Sin(pitch)+Ship.east*Math.Cos(pitch);
@@ -160,7 +174,8 @@ namespace QingLan.Transfers
             if(separating||coast||Ship.orbit.ApA>=Plan.Target)return;
             Require(Vector3.Dot(tr.up,aim)>.80,"上升方向偏离");
             double accel=Stack.Stages[index].ThrustAt(Ship.staticPressurekPa/101.325)/Ship.GetTotalMass();
-            throttle=(float)AscentMath.Throttle(q,accel,Ship.verticalSpeed,Ship.altitude);
+            throttle=(float)(Plan.Optimized?ClimbModel.Throttle(Plan,q,accel,Ship.srfSpeed,Ship.verticalSpeed,Ship.altitude):
+                AscentMath.Throttle(q,accel,Ship.verticalSpeed,Ship.altitude));
             input.mainThrottle=throttle;
         }
     }

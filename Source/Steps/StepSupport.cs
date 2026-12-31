@@ -58,7 +58,9 @@ namespace QingLan.Transfers
             var v=Lease.Ship;
             BurnControl.Require(!v.ActionGroups[KSPActionGroup.RCS]&&!v.ActionGroups[KSPActionGroup.SAS]&&v.patchedConicSolver.maneuverNodes.Count==0,"控制条件改变");
             if(now<Liftoff){Lease.Coast(wake-now,true,true);return true;}
-            BurnControl.Require(!v.packed&&TimeWarp.CurrentRateIndex==0&&v.IsControllable,"发射时失控或正在加速");
+            string fault=AscentMath.Interlock(v.packed,TimeWarp.CurrentRateIndex,v.IsControllable);
+            if(fault!=null)throw new InvalidOperationException(fault+" rate="+TimeWarp.CurrentRate+
+                " mode="+TimeWarp.WarpMode+" level="+v.CurrentControlLevel+" map="+MapView.MapIsEnabled);
             return false;
         }
         internal override void Describe(FlightSnapshot f){

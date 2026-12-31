@@ -186,6 +186,13 @@ namespace QingLan.Transfers
             var r=p.Resources.Get(name);
             return r!=null&&r.flowState?r.amount*r.info.density:0;
         }
+        // Stock liquid engines expose their integral lower shroud as a second
+        // stageable module. It leaves with the stack joint, not a payload event.
+        internal static bool EngineShroud(PartModule module){
+            var j=module as ModuleJettison;
+            return j!=null&&j.isFairing&&j.bottomNodeName=="bottom"&&
+                j.part.FindModuleImplementing<ModuleEngines>()!=null;
+        }
         internal static PadPart Read(Part p,Part[] parts,Vessel v)
         {
             int parent=p.parent==null?-1:Array.IndexOf(parts,p.parent);
@@ -197,7 +204,7 @@ namespace QingLan.Transfers
             bool command=p.FindModuleImplementing<ModuleCommand>()!=null;
             if(command)part.Action=PadAction.Control;
             foreach(PartModule module in p.Modules){
-                if(!module.stagingEnabled||!module.IsStageable())continue;
+                if(!module.stagingEnabled||!module.IsStageable()||EngineShroud(module))continue;
                 if(part.Action!=PadAction.None){part.Action=PadAction.Other;break;}
                 var e=module as ModuleEngines;
                 var dec=module as ModuleDecouplerBase;

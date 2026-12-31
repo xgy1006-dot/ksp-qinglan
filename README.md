@@ -2,6 +2,8 @@
 
 [架构说明](ARCHITECTURE.md) · [轨道转移指南](Transfer.md) · [外部测试须知](TESTING.md) · [飞行黑匣子](DIAGNOSTICS.md) · [反馈 Bug](#外部测试与-bug-反馈)
 
+在 KSC 发射台按 **Alt+F8** 可选择[优化上升](Transfer.md#单独自动发射)，为 2～4 级串联液体火箭估算向东进入 80～160 km 近赤道圆轨道的低 Δv 路线。分析和接管分开确认。
+
 ## 外部测试与 Bug 反馈
 
 含黑匣子的构建会自动记录手动和自动飞行。遇到问题按 **右 Ctrl + 分号（;）** 留存现场与截图，在游戏根目录的 `QingLanSessions/latest.txt` 查看会话名。记录仅保存在本机，[查看文件说明、关闭方法与隐私提醒](DIAGNOSTICS.md)。

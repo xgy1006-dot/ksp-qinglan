@@ -4,7 +4,12 @@ namespace QingLan.Transfers
     internal sealed class ClimbPlan
     {
         internal double Turn,Scale,Slope,Target,PeakQ,PeakG,DV,Circular,Ap,Pe,AscentTime,Remaining,Angle,MinMargin,ThrottleLoss,ActiveDV;
-        internal int Final;
+        internal int Final,LastAuthorized=-1;
+        internal double Bend=0,Incidence=5.5,QCap=37,GCap=3.43;
+        internal bool Optimized=false;
+        internal ClimbPlan CopyControls(){
+            return new ClimbPlan{Target=Target,Turn=Turn,Scale=Scale,Slope=Slope,Bend=Bend,Incidence=Incidence,QCap=QCap,GCap=GCap,Optimized=Optimized};
+        }
         internal State AtAp;
         internal Power Engine;
     }
@@ -14,15 +19,22 @@ namespace QingLan.Transfers
     {
         const double Radius=600000,Mu=3.5316e12,Omega=2*Math.PI/21549.42518309;
         internal const double MaxQ=40,MaxG=3.5;
-        static readonly double[] heights={0,1241,2440,3597,4715,5794,6837,7843,8815,10786,12101,13417,16678,21143,26978,33594,42082,49312,56670,62301,70000};
-        static readonly double[] press={101.325,84.029,69.681,57.78,47.909,39.721,32.932,27.301,22.632,15.368,11.873,9.173,4.842,2.05,.6906,.2202,.05768,.01754,.004592,.001497,0};
-        static readonly double[] temps={288.15,216.65,216.65,228.65,270.65,270.65,214.65,186.95,186.95};
-        static readonly double[] tempH={0,8815,16050,25729,37879,41129,57440,68798,70000};
-        static double Interp(double h,double[] x,double[] y)
+        internal static readonly double[] heights={0,1241,2440,3597,4715,5794,6837,7843,8815,10786,12101,13417,16678,21143,26978,33594,42082,49312,56670,62301,70000};
+        internal static readonly double[] press={101.325,84.029,69.681,57.78,47.909,39.721,32.932,27.301,22.632,15.368,11.873,9.173,4.842,2.05,.6906,.2202,.05768,.01754,.004592,.001497,0};
+        internal static readonly double[] temps={288.15,216.65,216.65,228.65,270.65,270.65,214.65,186.95,186.95};
+        internal static readonly double[] tempH={0,8815,16050,25729,37879,41129,57440,68798,70000};
+        internal static double Interp(double h,double[] x,double[] y)
         {
             if(h<=0)return y[0];
             for(int i=1;i<x.Length;i++)if(h<x[i])return y[i-1]+(y[i]-y[i-1])*(h-x[i-1])/(x[i]-x[i-1]);
             return y[y.Length-1];
+        }
+        // Called before the director releases authority and restores 1x.
+        internal static string Interlock(bool packed,int rateIndex,bool controllable)
+        {
+            if(!packed&&rateIndex==0&&controllable)return null;
+            string why=rateIndex!=0?"上升期间时间倍率改变":packed?"上升期间载具已打包":"上升期间载具不可控";
+            return why+" (packed="+packed+", index="+rateIndex+", controllable="+controllable+")";
         }
         internal static double LaunchTime(ClimbPlan p,double now,double longitude,double departure,double axis,double rotation)
         {

@@ -20,7 +20,9 @@ namespace QingLan.Transfers
             return v!=null&&v.mainBody.bodyName=="Kerbin"&&Math.Abs(v.latitude)<.5&&
                 (v.situation==Vessel.Situations.PRELAUNCH||v.Landed&&v.landedAt=="LaunchPad");
         }
-        internal PadSurvey(Vessel v,double altitude)
+        internal readonly ClimbResult Forecast;
+        internal PadSurvey(Vessel v,double altitude):this(v,altitude,false){}
+        internal PadSurvey(Vessel v,double altitude,bool optimize)
         {
             Require(AtPad(v)&&v.loaded&&!v.packed&&v==FlightGlobals.ActiveVessel&&v.IsControllable,
                 "请在 Kerbin 赤道发射台准备可控火箭");
@@ -31,7 +33,10 @@ namespace QingLan.Transfers
             Stack=VesselAnalysis.Stages(v,parts,out snapshot);
             double mass=v.GetTotalMass();
             Require(Math.Abs(mass-Stack.Stages[0].Start)<Math.Max(.2,.005*mass),"零件质量与整船质量不符");
-            Plan=AscentMath.Optimize(Stack,altitude);
+            if(optimize){
+                Forecast=new ClimbOptimizer(ClimbSurvey.Read(this)).Solve(altitude);
+                Plan=Forecast.Plan;
+            }else Plan=AscentMath.Optimize(Stack,altitude);
         }
         internal void Validate()
         {
